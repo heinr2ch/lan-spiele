@@ -13,6 +13,47 @@ const zustand = {
   vorschauZeit: 0, spielt: false,
 };
 
+// ------------------------------------------------------------ Geräte-Hilfen
+const IST_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// iPhone: Ton auch abspielen, wenn der Lautlos-Schalter an ist (ab iOS 16.4)
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* egal */ }
+
+function neuerAudioContext() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ac;
+  try { ac = new AC({ sampleRate: RATE }); } catch (e) { ac = new AC(); }
+  if (ac.state === "suspended") ac.resume();
+  return ac;
+}
+
+// Bildschirm während Aufnahme/Export nicht ausgehen lassen
+let wachSperre = null;
+async function wachHalten(an) {
+  try {
+    if (an && "wakeLock" in navigator && !wachSperre) wachSperre = await navigator.wakeLock.request("screen");
+    if (!an && wachSperre) { await wachSperre.release(); wachSperre = null; }
+  } catch (e) { wachSperre = null; }
+}
+
+async function kopieren(text, feld) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    // Ersatzweg für ältere Browser
+    const t = feld || Object.assign(document.createElement("textarea"), { value: text });
+    if (!feld) { t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); }
+    t.removeAttribute("readonly"); t.select(); t.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    if (feld) t.setAttribute("readonly", ""); else t.remove();
+    return ok;
+  }
+}
+
+let VORLAGE_TEXT = "";
+
 // ---------------------------------------------------------------- Speichern
 const SPEICHER = "masche-erkannt-skript";
 function speichern(t) { try { localStorage.setItem(SPEICHER, t); } catch (e) { /* egal */ } }
@@ -92,7 +133,7 @@ function vorschauStart() {
   $("btnPlay").textContent = "❚❚ Pause";
   let uhr;
   if (zustand.stimme) {
-    const ac = new AudioContext({ sampleRate: RATE });
+    const ac = neuerAudioContext();
     const { ende } = tonAnschliessen(ac, ac.destination, ac.currentTime + 0.05, ab);
     vorschauAudio = { ctx: ac };
     const t0 = ac.currentTime + 0.05;
@@ -175,6 +216,11 @@ async function aufnahmeKnopf() {
     }
     knopf.textContent = "■ Stopp";
     knopf.classList.add("laeuft");
+    wachHalten(true);
+    const box = $("vorlesen");
+    box.classList.add("aufnahme-modus");
+    box.scrollTop = 0;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
     rekorderUhr = setInterval(() => { $("aufnahmeZeit").textContent = zeitText(rekorder.dauer()); }, 250);
   } else {
     clearInterval(rekorderUhr);
@@ -182,6 +228,8 @@ async function aufnahmeKnopf() {
     rekorder = null;
     knopf.textContent = "● Neu aufnehmen";
     knopf.classList.remove("laeuft");
+    $("vorlesen").classList.remove("aufnahme-modus");
+    wachHalten(false);
     await stimmeSetzen(blob, "Aufnahme");
   }
 }
@@ -223,9 +271,16 @@ async function exportieren() {
   knopf.disabled = true;
   $("download").hidden = true;
   $("exportInfo").className = "info";
-  $("exportInfo").textContent = "Video wird erstellt – dauert so lange wie das Video. Bitte diesen Tab offen und sichtbar lassen.";
+  $("exportInfo").textContent = IST_IOS
+    ? "Video wird erstellt – dauert so lange wie das Video. Bitte die App offen lassen und nicht wegwischen."
+    : "Video wird erstellt – dauert so lange wie das Video. Bitte diesen Tab offen und sichtbar lassen.";
+  $("teilen").hidden = true;
+  wachHalten(true);
+  let warVersteckt = false;
+  const sichtbarkeit = () => { if (document.hidden) warVersteckt = true; };
+  document.addEventListener("visibilitychange", sichtbarkeit);
 
-  const ac = new AudioContext({ sampleRate: RATE });
+  const ac = neuerAudioContext();
   const ziel = ac.createMediaStreamDestination();
   const bildStrom = leinwand.captureStream(30);
   const strom = new MediaStream([...bildStrom.getVideoTracks(), ...ziel.stream.getAudioTracks()]);
@@ -254,6 +309,8 @@ async function exportieren() {
   await fertig;
   bildStrom.getTracks().forEach((t) => t.stop());
   ac.close();
+  wachHalten(false);
+  document.removeEventListener("visibilitychange", sichtbarkeit);
 
   const blob = new Blob(teile, { type: format[0].split(";")[0] });
   const link = $("download");
@@ -263,8 +320,18 @@ async function exportieren() {
   link.textContent = `Video herunterladen (${format[1].toUpperCase()}, ${(blob.size / 1e6).toFixed(1)} MB)`;
   link.hidden = false;
   $("balken").style.width = "100%";
-  $("exportInfo").textContent = "Fertig!" + (format[1] === "webm" ? " (WebM – YouTube und TikTok nehmen das auch an.)" : "");
-  $("exportInfo").className = "info ok";
+  $("exportInfo").textContent = warVersteckt
+    ? "Fertig – aber die Seite war zwischendurch im Hintergrund. Das Video kann ruckeln, dann bitte nochmal erstellen."
+    : "Fertig!" + (format[1] === "webm" ? " (WebM – YouTube und TikTok nehmen das auch an.)" : "");
+  $("exportInfo").className = warVersteckt ? "info fehler" : "info ok";
+
+  // Teilen-Knopf (iPhone: „Video sichern“ in Fotos oder direkt an TikTok/YouTube)
+  const datei = new File([blob], link.download, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+    zustand.teilDatei = datei;
+    $("teilen").hidden = false;
+    if (IST_IOS) link.textContent = "Als Datei herunterladen";
+  }
   knopf.disabled = false;
   knopf.textContent = "Nochmal erstellen";
 
@@ -275,7 +342,7 @@ async function exportieren() {
 
 // ----------------------------------------------------------- Claude-Prompt
 async function promptKopieren() {
-  const vorlage = await textDatei("vorlage");
+  const vorlage = VORLAGE_TEXT;
   const prompt = `Schreib mir 5 Skripte für meinen Kanal „Masche erkannt“ (Betrugsmaschen erkennen, YouTube Shorts/TikTok).
 Themen: [HIER THEMEN EINTRAGEN]
 
@@ -288,15 +355,17 @@ Regeln:
 
 Format-Vorlage:
 ${vorlage}`;
-  await navigator.clipboard.writeText(prompt);
+  const ok = await kopieren(prompt);
   const b = $("btnPrompt");
-  b.textContent = "Kopiert ✓";
+  b.textContent = ok ? "Kopiert ✓" : "Kopieren ging nicht";
   setTimeout(() => (b.textContent = "Prompt für Claude kopieren"), 2000);
 }
 
 // -------------------------------------------------------------------- Start
 async function start() {
+  if (IST_IOS && !navigator.standalone) $("iosTipp").hidden = false;
   await schriftenLaden("fonts/");
+  textDatei("vorlage").then((t) => (VORLAGE_TEXT = t));
   const gespeichert = laden();
   $("skript").value = gespeichert || await textDatei("beispiel");
   skriptAktualisieren();
@@ -328,9 +397,14 @@ async function start() {
   $("btnPlay").addEventListener("click", () => (zustand.spielt ? vorschauStop() : vorschauStart()));
   $("zeitleiste").addEventListener("input", (e) => { vorschauStop(); zeichnen((e.target.value / 1000) * zustand.laenge); });
   $("btnExport").addEventListener("click", exportieren);
+  $("teilen").addEventListener("click", async () => {
+    try {
+      await navigator.share({ files: [zustand.teilDatei], title: zustand.meta.TITEL || "Masche erkannt" });
+    } catch (e) { /* abgebrochen */ }
+  });
   document.querySelectorAll("[data-kopie]").forEach((b) =>
     b.addEventListener("click", async () => {
-      await navigator.clipboard.writeText($(b.dataset.kopie).value);
+      await kopieren($(b.dataset.kopie).value, $(b.dataset.kopie));
       b.textContent = "✓";
       setTimeout(() => (b.textContent = "Kopieren"), 1500);
     }));

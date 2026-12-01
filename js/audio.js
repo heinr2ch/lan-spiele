@@ -3,9 +3,16 @@
 export const RATE = 48000;
 
 export async function dekodieren(blob) {
-  const ctx = new AudioContext({ sampleRate: RATE });
+  const daten = await blob.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx;
+  try { ctx = new AC({ sampleRate: RATE }); } catch (e) { ctx = new AC(); }
   try {
-    return await ctx.decodeAudioData(await blob.arrayBuffer());
+    // Promise- und ältere Callback-Variante (ältere iPhones)
+    return await new Promise((ok, fehler) => {
+      const p = ctx.decodeAudioData(daten, ok, fehler);
+      if (p && p.then) p.then(ok, fehler);
+    });
   } finally {
     ctx.close();
   }
@@ -48,7 +55,8 @@ export async function stimmeAufbereiten(roh) {
   if (laenge < roh.sampleRate * 1) throw new Error("Die Aufnahme ist leer oder zu leise.");
 
   const ziellaenge = Math.ceil((laenge / roh.sampleRate) * RATE);
-  const off = new OfflineAudioContext(1, ziellaenge, RATE);
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OAC(1, ziellaenge, RATE);
   const quelle = off.createBufferSource();
   const zwischen = off.createBuffer(1, laenge, roh.sampleRate);
   zwischen.copyToChannel(daten.subarray(start, ende), 0);
@@ -87,7 +95,7 @@ export class Rekorder {
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: false, channelCount: 1 },
     });
-    const typen = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"];
+    const typen = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"];
     const typ = typen.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
     this.rec = new MediaRecorder(this.stream, typ ? { mimeType: typ } : undefined);
     this.teile = [];

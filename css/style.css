@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 @font-face { font-family: Inter; font-weight: 400; src: url(../fonts/Inter-Regular.woff); }
 @font-face { font-family: Inter; font-weight: 500; src: url(../fonts/Inter-Medium.woff); }
 @font-face { font-family: Inter; font-weight: 700; src: url(../fonts/Inter-Bold.woff); }
@@ -76,3 +77,33 @@ details.hilfe summary { cursor: pointer; color: var(--text); }
 details.hilfe code { background: #0f1016; padding: 1px 5px; border-radius: 4px; color: var(--gelb); }
 details.hilfe ul { padding-left: 18px; }
 footer { color: var(--grau); font-size: 12px; text-align: center; padding: 20px; }
+
+/* ------------------------------------------------------------ iPhone/Handy */
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-text-size-adjust: 100%; }
+button, .datei, a.gross { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.zweit { background: #2a2e3c !important; color: var(--text) !important; }
+.ios-tipp { width: 100%; background: #1d2130; border: 1px solid var(--rand); border-radius: 10px; padding: 10px 12px;
+  font-size: 13px; color: var(--text); }
+.vorlesen.aufnahme-modus { max-height: 62vh; font-size: 24px; line-height: 1.55; border-color: var(--rot); }
+
+@media (max-width: 960px) {
+  header { padding: 12px 16px; }
+  main { padding: 14px 12px; gap: 14px; }
+  .karte { padding: 16px 14px; border-radius: 12px; }
+  /* Vorschau oben, aber nicht bildschirmfüllend */
+  .rechts { position: static; }
+  .vorschau { max-height: 56vh; width: auto; margin: 0 auto; aspect-ratio: 9 / 16; height: 56vh; border-radius: 16px; }
+  /* iPhone zoomt sonst beim Tippen in Felder */
+  textarea, select, input[type=text], select.klein { font-size: 16px !important; }
+  #skript { min-height: 260px; }
+  button, .datei { padding: 12px 16px; font-size: 15px; }
+  button.klein, select.klein { padding: 10px 12px; }
+  .kopf .knoepfe { width: 100%; }
+  .kopf .knoepfe > * { flex: 1; }
+  .reihe button, .reihe .datei { flex: 1; text-align: center; }
+  input[type=range] { height: 32px; }
+  .vorlesen { font-size: 19px; }
+  .kopierfeld { flex-direction: column; }
+  .kopierfeld button { width: 100%; }
+}

@@ -2,7 +2,14 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Masche erkannt">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Masche erkannt – Video-Maker</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
@@ -11,6 +18,7 @@
 <header>
   <div class="marke"><span class="punkt"></span>MASCHE ERKANNT <small>Video-Maker</small></div>
   <div class="hinweis">Läuft komplett in deinem Browser – nichts wird hochgeladen.</div>
+  <div class="ios-tipp" id="iosTipp" hidden>iPhone-Tipp: Teilen-Symbol → „Zum Home-Bildschirm“ – dann startet der Video-Maker wie eine App.</div>
 </header>
 
 <main>
@@ -52,7 +60,7 @@
       <div id="vorlesen" class="vorlesen"></div>
       <div class="reihe">
         <button id="btnAufnahme" class="aufnahme">● Aufnehmen</button>
-        <label class="datei">Datei wählen<input id="dateiStimme" type="file" accept="audio/*,video/*"></label>
+        <label class="datei">Datei wählen<input id="dateiStimme" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav"></label>
         <span id="aufnahmeZeit" class="zeit"></span>
       </div>
       <div id="stimmeInfo" class="info"></div>
@@ -79,7 +87,8 @@
       <button id="btnExport" class="gross" disabled>Video erstellen</button>
       <div id="exportInfo" class="info">Erst einsprechen, dann geht es los.</div>
       <div class="balken"><div id="balken"></div></div>
-      <a id="download" class="gross gruen" hidden>Video herunterladen</a>
+      <button id="teilen" class="gross gruen" hidden>Teilen / In Fotos sichern</button>
+      <a id="download" class="gross gruen zweit" hidden>Video herunterladen</a>
       <div id="hochladen" hidden>
         <h3>Zum Hochladen</h3>
         <label>Titel</label>
