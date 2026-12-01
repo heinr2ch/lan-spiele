@@ -1,8 +1,9 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=tiktok1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=tiktok1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=tiktok1";
-import { musikRendern } from "./musik.js?v=tiktok1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=tiktok1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=studio1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=studio1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=studio1";
+import { musikRendern } from "./musik.js?v=studio1";
+import { Studio } from "./studio.js?v=studio1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=studio1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -59,6 +60,7 @@ async function kopieren(text, feld) {
 }
 
 let VORLAGE_TEXT = "";
+let studio = null;
 
 // ---------------------------------------------------------------- Speichern
 const SPEICHER = "masche-erkannt-skript";
@@ -94,6 +96,7 @@ function skriptAktualisieren() {
       info.className = "info" + (sek < 61 ? "" : " ok");
     }
     $("vorlesen").textContent = vorlesetext(szenen);
+    if (studio) studio.teileSetzen(szenen);
   } catch (e) {
     info.textContent = "Fehler im Skript: " + e.message;
     info.className = "info fehler";
@@ -322,6 +325,8 @@ function tabWaehlen(ki) {
   $("tabSelbst").classList.toggle("aktiv", !ki);
   $("bereichKi").hidden = !ki;
   $("bereichSelbst").hidden = ki;
+  $("vorlesen").hidden = !ki;
+  if (!ki && studio && studio.analyser) studio.malen();
   if (ki && !tabWaehlen.geladen) {
     tabWaehlen.geladen = true;
     stimmenListe().then((liste) => {
@@ -523,7 +528,12 @@ async function start() {
     skriptAktualisieren();
     feld.focus();
   });
-  $("btnAufnahme").addEventListener("click", aufnahmeKnopf);
+  studio = new Studio($("studio"), {
+    neuerAudioContext,
+    onFertig: (blob, feste) => stimmeSetzen(blob, "Studio-Aufnahme", feste),
+    onStatus: (text, art) => { $("stimmeInfo").textContent = text; $("stimmeInfo").className = "info " + (art || ""); },
+  });
+  studio.teileSetzen(zustand.szenen);
   $("tabSelbst").addEventListener("click", () => tabWaehlen(false));
   $("tabKi").addEventListener("click", () => tabWaehlen(true));
   $("btnKi").addEventListener("click", kiErzeugen);

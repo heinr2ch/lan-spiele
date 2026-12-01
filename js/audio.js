@@ -29,7 +29,7 @@ function monoDaten(buffer) {
 }
 
 // Stille am Anfang und Ende finden (relativ zur lautesten Stelle)
-function stilleGrenzen(daten, rate) {
+function stilleGrenzen(daten, rate, vor = 0.15, nach = 0.3) {
   const fenster = Math.floor(rate * 0.02);
   const pegel = [];
   for (let i = 0; i + fenster <= daten.length; i += fenster) {
@@ -42,8 +42,8 @@ function stilleGrenzen(daten, rate) {
   let a = pegel.findIndex((p) => p > schwelle);
   let e = pegel.length - 1 - [...pegel].reverse().findIndex((p) => p > schwelle);
   if (a < 0) return [0, daten.length];
-  const start = Math.max(0, a * fenster - Math.floor(rate * 0.15));
-  const ende = Math.min(daten.length, (e + 1) * fenster + Math.floor(rate * 0.3));
+  const start = Math.max(0, a * fenster - Math.floor(rate * vor));
+  const ende = Math.min(daten.length, (e + 1) * fenster + Math.floor(rate * nach));
   return [start, ende];
 }
 
@@ -113,4 +113,15 @@ export class Rekorder {
       this.rec.stop();
     });
   }
+}
+
+// Einen Aufnahme-Teil zuschneiden: Stille vorne/hinten weg (für das Studio)
+export function zuschneiden(buffer, vor = 0.08, nach = 0.2) {
+  const daten = monoDaten(buffer);
+  const [start, ende] = stilleGrenzen(daten, buffer.sampleRate, vor, nach);
+  const laenge = Math.max(1, ende - start);
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const neu = new OAC(1, laenge, buffer.sampleRate).createBuffer(1, laenge, buffer.sampleRate);
+  neu.copyToChannel ? neu.copyToChannel(daten.subarray(start, ende), 0) : neu.getChannelData(0).set(daten.subarray(start, ende));
+  return neu;
 }

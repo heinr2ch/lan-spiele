@@ -14,7 +14,7 @@
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "tiktok1";
+  var V = "studio1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=tiktok1">
+<link rel="stylesheet" href="css/style.css?v=studio1">
 </head>
 <body>
 <header>
@@ -75,12 +75,12 @@
         <button id="tabSelbst" class="tab aktiv">🎙 Selbst einsprechen</button>
         <button id="tabKi" class="tab">✨ KI-Stimme</button>
       </div>
-      <div id="vorlesen" class="vorlesen"></div>
+      <div id="vorlesen" class="vorlesen" hidden></div>
       <div id="bereichSelbst">
-        <div class="reihe">
-          <button id="btnAufnahme" class="aufnahme">● Aufnehmen</button>
+        <div id="studio"></div>
+        <div class="reihe datei-reihe">
+          <span class="klein-text">Oder fertige Aufnahme vom Handy:</span>
           <label class="datei">Datei wählen<input id="dateiStimme" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav"></label>
-          <span id="aufnahmeZeit" class="zeit"></span>
         </div>
       </div>
       <div id="bereichKi" hidden>
@@ -165,7 +165,7 @@
   </section>
 </main>
 
-<footer>Schrift: Inter (SIL Open Font License) · Masche erkannt Video-Maker · Version tiktok1</footer>
-<script type="module" src="js/app.js?v=tiktok1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Masche erkannt Video-Maker · Version studio1</footer>
+<script type="module" src="js/app.js?v=studio1"></script>
 </body>
 </html>
