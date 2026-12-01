@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Masche erkannt">
+<meta name="apple-mobile-web-app-title" content="Video-Maker">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Masche erkannt – Video-Maker</title>
+<title>Video-Maker</title>
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "studio1";
+  var V = "kanal1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,11 +24,12 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=studio1">
+<link rel="stylesheet" href="css/style.css?v=kanal1">
 </head>
 <body>
 <header>
-  <div class="marke"><span class="punkt"></span>MASCHE ERKANNT <small>Video-Maker</small></div>
+  <div class="marke"><span class="punkt"></span><span id="markeText">VIDEO-MAKER</span> <small>Video-Maker</small></div>
+  <label class="kanal-wahl">Kanal <select id="kanalWahl" class="klein"></select></label>
   <div class="hinweis">Läuft komplett in deinem Browser – nichts wird hochgeladen.</div>
   <div class="ios-tipp" id="iosTipp" hidden>iPhone-Tipp: Teilen-Symbol → „Zum Home-Bildschirm“ – dann startet der Video-Maker wie eine App.</div>
 </header>
@@ -61,7 +62,9 @@
           <li><code>[mail: Absender]</code> 1. Zeile = Betreff, Zeile mit <code>!</code> = roter Knopf</li>
           <li><code>[info: Überschrift]</code> großer Merksatz</li>
           <li><code>[warnung]</code> / <code>[tipp]</code> Listen mit <code>-</code></li>
-          <li><code>[schluss]</code> Abschluss „Masche erkannt.“</li>
+          <li><code>[vergleich: Titel]</code> Vorher/Nachher – 2 Zeilen wie <code>Vorher: 39,99 € im Monat</code></li>
+          <li><code>[zahl: Ersparnis pro Jahr]</code> Zahl zählt hoch, z. B. <code>360 €</code>, weitere Zeilen darunter</li>
+          <li><code>[schluss]</code> Abschluss mit Stempel und Liken/Teilen/Folgen</li>
         </ul>
         <p>Emojis 😊 gehen überall im Bild (in Untertiteln und bei der KI-Stimme werden sie weggelassen).</p>
         <p>Nur erfundene Namen, Nummern und Links verwenden.</p>
@@ -165,7 +168,7 @@
   </section>
 </main>
 
-<footer>Schrift: Inter (SIL Open Font License) · Masche erkannt Video-Maker · Version studio1</footer>
-<script type="module" src="js/app.js?v=studio1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version kanal1</footer>
+<script type="module" src="js/app.js?v=kanal1"></script>
 </body>
 </html>

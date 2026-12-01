@@ -1,0 +1,59 @@
+# VORLAGE „Clever gespart“ – zeigt alle Szenen-Arten. Zeilen mit # werden ignoriert.
+# Jede Szene beginnt mit [art] oder [art: Titel].
+# SPRICH: = das, was du einsprichst (wird Untertitel).
+# Alle anderen Zeilen = das, was im Bild zu sehen ist.
+
+TITEL: Titel für TikTok und YouTube
+BESCHREIBUNG: Kurzer Beschreibungstext. Beispielzahlen, keine Finanzberatung.
+HASHTAGS: #sparen #geldsparen #spartipps #clevergespart #shorts
+
+# Großer Text zum Einstieg (mit Euro-Münze)
+[hook]
+Mit diesem Trick sparst du 300 € im Jahr.
+
+# Sperrbildschirm mit Benachrichtigungen. Titel = Absender. Jede Zeile = eine Nachricht.
+[sms: Musterbank]
+Lastschrift: StromAnbieter 98,00 €
+SPRICH: Jeden Monat geht dieser Betrag vom Konto.
+
+# E-Mail. Titel = Absender. 1. Zeile = Betreff, dann Text. Zeile mit ! = Knopf.
+[mail: Stromversorger Muster]
+Ihre neue Jahresabrechnung
+Ihr Abschlag steigt auf 112 € im Monat.
+! Abrechnung ansehen
+SPRICH: Und dann kommt auch noch die Erhöhung.
+
+# Vorher/Nachher-Vergleich. Zeile 1 = vorher (rot, wird durchgestrichen), Zeile 2 = nachher.
+[vergleich: Strom pro Monat]
+Vorher: 112 € beim alten Anbieter
+Nachher: 84 € nach dem Wechsel
+SPRICH: Nach dem Anbieterwechsel zahlst du deutlich weniger.
+
+# Große Zahl, die hochzählt (mit Kassen-Ton). Weitere Zeilen erscheinen darunter.
+[zahl: Ersparnis pro Jahr]
+336 €
+= ein neues Paar Sneaker
+SPRICH: Das sind über dreihundert Euro im Jahr.
+
+# Chat. < = andere Person, > = du.
+[chat: Lisa]
+< Wie hast du so viel gespart?
+> Einfach den Anbieter gewechselt 😎
+SPRICH: Und deine Freunde fragen sich, wie du das machst.
+
+# Großer Merksatz mit kleiner Überschrift
+[info: Merke dir]
+Treue zum Anbieter zahlt sich selten aus.
+
+[warnung: Kostenfallen]
+- Automatische Verlängerung
+- Neukunden-Bonus nur im ersten Jahr
+SPRICH: Achtung: Viele Verträge verlängern sich automatisch.
+
+[tipp: So sparst du]
+- Jedes Jahr Preise vergleichen
+- Kündigungsfristen im Kalender eintragen
+SPRICH: So sparst du: Vergleiche jedes Jahr die Preise.
+
+[schluss]
+SPRICH: Clever gespart. Schick das jemandem, der sparen will.

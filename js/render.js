@@ -1,4 +1,4 @@
-// Masche erkannt – Skript lesen, Zeitplan berechnen und Bilder zeichnen.
+// Video-Maker – Skript lesen, Zeitplan berechnen und Bilder zeichnen (für alle Kanäle).
 // Wird von der Oberfläche (app.js) benutzt. Läuft komplett im Browser.
 
 export const B = 1080, H = 1920;
@@ -6,13 +6,21 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=kanal1";
+
+// Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
-  kanalname: "MASCHE ERKANNT",
-  schlusszeile: "Schick das jemandem, der es wissen muss.",
-  hashtags: "#betrug #abzocke #mascheerkannt #verbraucherschutz #betrugsmasche #shorts",
-  stempel: true,
+  ...KANAELE[STANDARD_KANAL],
+  stempelAn: true,
   cta: true,          // Liken / Teilen / Folgen am Ende
 };
+
+export function kanalSetzen(id) {
+  Object.assign(EINSTELLUNGEN, KANAELE[id] || KANAELE[STANDARD_KANAL]);
+  hgCache = null;
+}
+
+const AKZENT = () => EINSTELLUNGEN.akzent;
 
 // Ältere Safari-Versionen kennen roundRect noch nicht
 if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -178,16 +186,16 @@ function hintergrund(ctx) {
     hgCache.width = B; hgCache.height = H;
     const c = hgCache.getContext("2d");
     const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#10121a");
-    g.addColorStop(1, "#1e0c10");
+    g.addColorStop(0, EINSTELLUNGEN.hintergrund[0]);
+    g.addColorStop(1, EINSTELLUNGEN.hintergrund[1]);
     c.fillStyle = g;
     c.fillRect(0, 0, B, H);
   }
   ctx.drawImage(hgCache, 0, 0);
   font(ctx, "ExtraBold", 34);
-  const t = EINSTELLUNGEN.kanalname;
+  const t = EINSTELLUNGEN.marke;
   const x = (B - breite(ctx, t) - 34) / 2;
-  kreis(ctx, x + 11, 121, 11, ROT);
+  kreis(ctx, x + 11, 121, 11, AKZENT());
   text(ctx, t, x + 34, 102, WEISS);
 }
 
@@ -286,7 +294,8 @@ function zeichneHook(ctx, s, f, dauer) {
   ctx.translate(B / 2, y - 150);
   ctx.scale(rein * puls, rein * puls);
   ctx.translate(-B / 2, -(y - 150));
-  warnsymbol(ctx, B / 2 - 70, y - 220, 140);
+  if (EINSTELLUNGEN.hookSymbol === "euro") muenze(ctx, B / 2, y - 150, 75);
+  else warnsymbol(ctx, B / 2 - 70, y - 220, 140);
   ctx.restore();
   // Zeilen nacheinander
   font(ctx, "Black", 92);
@@ -297,7 +306,7 @@ function zeichneHook(ctx, s, f, dauer) {
   });
   y += zeilen.length * lh;
   const strich = easeOut((lokal - 0.5) / 0.4);
-  ctx.fillStyle = ROT;
+  ctx.fillStyle = AKZENT();
   ctx.fillRect(B / 2 - 120 * strich, y + 30, 240 * strich, 12);
 }
 
@@ -308,7 +317,7 @@ function zeichneInfo(ctx, s, f, dauer) {
   const lh = zh(g, 1.18);
   let y = (H - lh * zeilen.length) / 2 - 150;
   if (s.titel) {
-    einblenden(ctx, lokal, B / 2, y - 80, () => { font(ctx, "Bold", 40); textMitte(ctx, s.titel.toUpperCase(), y - 100, ROT); });
+    einblenden(ctx, lokal, B / 2, y - 80, () => { font(ctx, "Bold", 40); textMitte(ctx, s.titel.toUpperCase(), y - 100, AKZENT()); });
   }
   zeilen.forEach((z, i) => {
     const alter = lokal - 0.15 - i * 0.1;
@@ -502,7 +511,7 @@ function zeichneMail(ctx, s, f, dauer) {
 
 function zeichneListe(ctx, s, f, dauer, art) {
   const warn = art === "warnung";
-  const ueberschrift = (s.titel || (warn ? "Warnzeichen" : "So schützt du dich")).toUpperCase();
+  const ueberschrift = (s.titel || (warn ? EINSTELLUNGEN.titelWarnung : EINSTELLUNGEN.titelTipp)).toUpperCase();
   const farbe = warn ? ROT : GRUEN;
   const x0 = 70, x1 = B - 70;
   font(ctx, "Bold", 50);
@@ -538,7 +547,95 @@ function zeichneListe(ctx, s, f, dauer, art) {
   });
 }
 
-// Das Markenzeichen: roter Stempel „MASCHE ERKANNT“
+// ------------------------------------------------------------ Spar-Szenen
+const ZAHL_DAUER = 1.6;   // so lange zählt die Zahl hoch
+
+// Euro-Münze (Einstiegssymbol beim Spar-Kanal)
+function muenze(ctx, cx, cy, r) {
+  kreis(ctx, cx, cy, r, "#f5c542");
+  kreis(ctx, cx, cy, r * 0.82, null, "#d9a520", r * 0.08);
+  font(ctx, "Black", Math.round(r * 1.1));
+  ctx.textBaseline = "middle";
+  textMitte(ctx, "€", cy + r * 0.04, "#8a5a00", cx);
+  ctx.textBaseline = "top";
+}
+
+// Zahl aus Text lesen: "1.234,50 €" -> {wert: 1234.5, vor: "", nach: " €", nachkomma: 2}
+function zahlLesen(t) {
+  const m = String(t).match(/^(.*?)(\d[\d.]*(?:,\d+)?)(.*)$/);
+  if (!m) return null;
+  const roh = m[2];
+  const nachkomma = roh.includes(",") ? roh.split(",")[1].length : 0;
+  return { vor: m[1], nach: m[3], wert: parseFloat(roh.replace(/\./g, "").replace(",", ".")), nachkomma };
+}
+
+function zahlFormat(z, wert) {
+  return z.vor + wert.toLocaleString("de-DE", { minimumFractionDigits: z.nachkomma, maximumFractionDigits: z.nachkomma }) + z.nach;
+}
+
+// [zahl: Ersparnis pro Jahr]  →  große Zahl, die hochzählt
+function zeichneZahl(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const titel = (s.titel || "Ersparnis").toUpperCase();
+  const zeile = s.zeilen[0] || "0 €";
+  const z = zahlLesen(zeile);
+  const p = easeOut(lokal / ZAHL_DAUER);
+  const text_ = z ? zahlFormat(z, z.wert * p) : zeile;
+  einblenden(ctx, lokal, B / 2, 520, () => { font(ctx, "Bold", 44); textMitte(ctx, titel, 500, HELLGRAU); });
+  // Zahl springt bei Ende kurz auf
+  const huepf = lokal > ZAHL_DAUER ? 1 + 0.12 * Math.max(0, 1 - (lokal - ZAHL_DAUER) / 0.25) : 1;
+  let g = 190;
+  font(ctx, "Black", g);
+  const bw = breite(ctx, z ? zahlFormat(z, z.wert) : zeile);
+  if (bw > B - 120) { g = Math.floor(g * (B - 120) / bw); font(ctx, "Black", g); }
+  ctx.save();
+  ctx.translate(B / 2, 700); ctx.scale(huepf, huepf); ctx.translate(-B / 2, -700);
+  textMitte(ctx, text_, 700 - g * 0.6, AKZENT());
+  ctx.restore();
+  // Zusatzzeilen darunter (z. B. "= 30 € im Monat")
+  font(ctx, "Bold", 46);
+  s.zeilen.slice(1).forEach((zz, i) => {
+    const alter = lokal - ZAHL_DAUER - 0.2 - i * 0.2;
+    if (alter > 0) einblenden(ctx, alter, B / 2, 940 + i * 70, () => { font(ctx, "Bold", 46); textMitte(ctx, zz, 920 + i * 70, WEISS); });
+  });
+}
+
+// [vergleich: Titel]  Zeile 1 = vorher (rot), Zeile 2 = nachher (Akzent). "Label: Wert"
+function zeichneVergleich(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  if (s.titel) einblenden(ctx, lokal, B / 2, 300, () => { font(ctx, "Black", 58); textMitte(ctx, s.titel.toUpperCase(), 280, WEISS); });
+  const karten = s.zeilen.slice(0, 2).map((z, i) => {
+    const m = z.match(/^([^:]+):\s*(.*)$/);
+    return { label: (m ? m[1] : i ? "Nachher" : "Vorher").trim(), wert: (m ? m[2] : z).trim(), farbe: i ? AKZENT() : ROT };
+  });
+  const x0 = 80, x1 = B - 80, h = 300;
+  karten.forEach((k, i) => {
+    const y = 420 + i * (h + 90);
+    const alter = lokal - 0.15 - i * dauer * 0.35;
+    if (alter <= 0) return;
+    einblenden(ctx, alter, B / 2, y + h / 2, () => {
+      rr(ctx, x0, y, x1, y + h, 40, DUNKEL, k.farbe, 6);
+      font(ctx, "Bold", 40); text(ctx, k.label.toUpperCase(), x0 + 50, y + 40, k.farbe);
+      let g = 96;
+      font(ctx, "Black", g);
+      const zeilen = umbrechen(ctx, k.wert, x1 - x0 - 100);
+      if (zeilen.length > 1) { g = 72; font(ctx, "Black", g); }
+      umbrechen(ctx, k.wert, x1 - x0 - 100).slice(0, 2).forEach((zz, j) => text(ctx, zz, x0 + 50, y + 105 + j * g * 1.1, WEISS));
+      if (i === 0 && alter > 0) {
+        // Vorher wird durchgestrichen, sobald „Nachher“ kommt
+        const st = klemmen((lokal - 0.15 - dauer * 0.35) / 0.3);
+        if (st > 0) { ctx.strokeStyle = ROT; ctx.lineWidth = 10; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0 + 40, y + h / 2 + 20); ctx.lineTo(x0 + 40 + (x1 - x0 - 80) * st, y + h / 2 + 20); ctx.stroke(); }
+      }
+    });
+    if (i === 0 && karten.length > 1) {
+      // Pfeil nach unten zwischen den Karten
+      const pa = klemmen((lokal - 0.15 - dauer * 0.35 + 0.2) / 0.3);
+      if (pa > 0) { ctx.save(); ctx.globalAlpha *= pa; font(ctx, "Black", 70); textMitte(ctx, "↓", y + h + 5, HELLGRAU); ctx.restore(); }
+    }
+  });
+}
+
+// Das Markenzeichen: Stempel „MASCHE ERKANNT“
 export function stempel(ctx, cx, cy, alter, groesse = 1) {
   if (alter < 0) return;
   const e = klemmen(alter / 0.16);
@@ -553,21 +650,30 @@ export function stempel(ctx, cx, cy, alter, groesse = 1) {
   ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 30;
   rr(ctx, -w / 2, -h / 2, w / 2, h / 2, 28, "rgba(20,8,10,0.55)");
   ctx.shadowBlur = 0;
-  rr(ctx, -w / 2, -h / 2, w / 2, h / 2, 28, null, ROT, 14);
-  rr(ctx, -w / 2 + 20, -h / 2 + 20, w / 2 - 20, h / 2 - 20, 16, null, ROT, 5);
+  const F = AKZENT();
+  rr(ctx, -w / 2, -h / 2, w / 2, h / 2, 28, null, F, 14);
+  rr(ctx, -w / 2 + 20, -h / 2 + 20, w / 2 - 20, h / 2 - 20, 16, null, F, 5);
   font(ctx, "Black", 112);
   ctx.textBaseline = "top";
-  textMitte(ctx, "MASCHE", -128, ROT, 0);
-  textMitte(ctx, "ERKANNT", -6, ROT, 0);
+  // Schrift so groß wie möglich, aber passend zur Stempelbreite
+  const [z1, z2] = EINSTELLUNGEN.stempel;
+  let gr = 112;
+  font(ctx, "Black", gr);
+  const max = Math.max(breite(ctx, z1), breite(ctx, z2));
+  if (max > w - 80) { gr = Math.floor(gr * (w - 80) / max); font(ctx, "Black", gr); }
+  textMitte(ctx, z1, -6 - gr * 1.09, F, 0);
+  textMitte(ctx, z2, -6, F, 0);
   ctx.restore();
 }
 
 // Wann knallt der Stempel auf die (letzte) Betrugs-Szene? null = gar nicht
 export function stempelZeit(p) {
   const s = p.szene;
-  if (!["sms", "chat", "anruf", "mail"].includes(s.typ) || p.dauer < 2.2) return null;
+  if (!EINSTELLUNGEN.stempelAuf.includes(s.typ) || p.dauer < 2.2) return null;
   let a;
-  if (s.typ === "anruf") {
+  if (s.typ === "zahl") a = ZAHL_DAUER / p.dauer;
+  else if (s.typ === "vergleich") a = 0.55;
+  else if (s.typ === "anruf") {
     const m = s.zeilen.length - 1;
     a = m > 0 ? auftauchen(m - 1, m, 0.25, 0.75) : 0.3;
   } else if (s.typ === "mail") a = 0.5;
@@ -701,7 +807,7 @@ function zeichneSchluss(ctx, s, f, dauer) {
   font(ctx, "Bold", cta ? 44 : 52);
   for (const z of umbrechen(ctx, EINSTELLUNGEN.schlusszeile, B - 200)) { textMitte(ctx, z, y, HELLGRAU); y += zh(cta ? 44 : 52, 1.2); }
   font(ctx, "Bold", 38);
-  textMitte(ctx, "#mascheerkannt", y + 24, ROT);
+  textMitte(ctx, EINSTELLUNGEN.hashtag, y + 24, AKZENT());
   ctx.restore();
   if (cta) zeichneCta(ctx, lokal);
 }
@@ -710,6 +816,7 @@ const ZEICHNER = {
   hook: zeichneHook, info: zeichneInfo, sms: zeichneSms, chat: zeichneChat, anruf: zeichneAnruf,
   mail: zeichneMail, warnung: (c, s, f, d) => zeichneListe(c, s, f, d, "warnung"),
   tipp: (c, s, f, d) => zeichneListe(c, s, f, d, "tipp"), schluss: zeichneSchluss,
+  zahl: zeichneZahl, vergleich: zeichneVergleich,
 };
 export const SZENEN_ARTEN = Object.keys(ZEICHNER);
 const HANDY_SZENEN = ["sms", "chat", "anruf", "mail"];
@@ -755,7 +862,7 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
   const dauer = abschnitt.dauer;
   const zeichner = ZEICHNER[s.typ] || zeichneInfo;
   // Stempel auf der letzten Betrugs-Szene
-  const stempelP = EINSTELLUNGEN.stempel && animiert ? letzteBetrugsSzene(plan) : null;
+  const stempelP = EINSTELLUNGEN.stempelAn && animiert ? letzteBetrugsSzene(plan) : null;
   const stempelT = stempelP === abschnitt ? stempelZeit(abschnitt) : null;
   const stempelAlter = stempelT !== null ? t - stempelT : -1;
   ctx.save();
@@ -779,7 +886,11 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
     zeichner(ctx, s, 1, 1000);
   }
   ctx.restore();
-  if (stempelAlter >= 0) stempel(ctx, B / 2, 760, stempelAlter);
+  if (stempelAlter >= 0) {
+    // Bei Zahl und Vergleich unter den Inhalt, sonst mittig aufs Handy
+    const [sy, sg] = { zahl: [1150, 0.85], vergleich: [1200, 0.75] }[s.typ] || [760, 1];
+    stempel(ctx, B / 2, sy, stempelAlter, sg);
+  }
   if (!["hook", "schluss", "info"].includes(s.typ)) {
     const teil = abschnitt.teile.find((x) => t < x.start + x.dauer) || abschnitt.teile[abschnitt.teile.length - 1];
     if (teil) untertitel(ctx, teil.text, animiert ? t - teil.start : 1);
@@ -812,8 +923,13 @@ export function soundEreignisse(plan) {
       case "warnung": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "falsch" })); break;
       case "tipp": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "richtig" })); break;
       case "info": liste.push({ t: t0 + 0.1, art: "pling" }); break;
+      case "zahl": liste.push({ t: t0 + 0.05, art: "zaehlen", bis: t0 + ZAHL_DAUER }, { t: t0 + ZAHL_DAUER, art: "kasse" }); break;
+      case "vergleich":
+        liste.push({ t: t0 + 0.15, art: "falsch" });
+        if (s.zeilen.length > 1) liste.push({ t: t0 + 0.15 + d * 0.35, art: "richtig" });
+        break;
       case "schluss":
-        liste.push({ t: t0 + 0.3, art: "stempel" }, { t: t0 + 0.42, art: "erkennung" });
+        liste.push({ t: t0 + 0.3, art: "stempel" }, { t: t0 + 0.42, art: "erkennung", variante: EINSTELLUNGEN.jingle });
         if (EINSTELLUNGEN.cta) {
           const c = t0 + CTA_START;
           liste.push({ t: c, art: "blase" }, { t: c + 0.15, art: "blase" }, { t: c + 0.3, art: "blase" },
@@ -822,7 +938,7 @@ export function soundEreignisse(plan) {
         break;
     }
   });
-  const letzte = EINSTELLUNGEN.stempel ? letzteBetrugsSzene(plan) : null;
+  const letzte = EINSTELLUNGEN.stempelAn ? letzteBetrugsSzene(plan) : null;
   if (letzte) liste.push({ t: stempelZeit(letzte), art: "stempel" });
   return liste;
 }

@@ -1,9 +1,10 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=studio1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=studio1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=studio1";
-import { musikRendern } from "./musik.js?v=studio1";
-import { Studio } from "./studio.js?v=studio1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=studio1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=kanal1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=kanal1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=kanal1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=kanal1";
+import { musikRendern } from "./musik.js?v=kanal1";
+import { Studio } from "./studio.js?v=kanal1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=kanal1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -63,12 +64,13 @@ let VORLAGE_TEXT = "";
 let studio = null;
 
 // ---------------------------------------------------------------- Speichern
-const SPEICHER = "masche-erkannt-skript";
-function speichern(t) { try { localStorage.setItem(SPEICHER, t); } catch (e) { /* egal */ } }
-function laden() { try { return localStorage.getItem(SPEICHER); } catch (e) { return null; } }
+// Pro Kanal ein eigenes gespeichertes Skript (Masche erkannt behält den alten Speicherplatz)
+const speicherName = (art) => (EINSTELLUNGEN.id === "masche" ? `masche-erkannt-${art}` : `videomaker-${EINSTELLUNGEN.id}-${art}`);
+function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); } catch (e) { /* egal */ } }
+function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${name}.txt`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=kanal1`);
   return r.text();
 }
 
@@ -81,7 +83,7 @@ function skriptAktualisieren() {
     const { meta, szenen } = skriptLesen(quelle);
     zustand.meta = meta;
     zustand.szenen = szenen;
-    const unbekannt = szenen.filter((s) => !["hook", "sms", "chat", "anruf", "mail", "warnung", "tipp", "info", "schluss"].includes(s.typ));
+    const unbekannt = szenen.filter((s) => !SZENEN_ARTEN.includes(s.typ));
     const woerter = vorlesetext(szenen).split(/\s+/).filter(Boolean).length;
     const sek = Math.round(geschaetzteDauer(szenen));
     if (!szenen.length) {
@@ -473,7 +475,8 @@ async function exportieren() {
 
   $("upTitel").value = zustand.meta.TITEL || "";
   let tags = (zustand.meta.HASHTAGS || EINSTELLUNGEN.hashtags).replace(/#maschenerkannt/gi, "#mascheerkannt");
-  if (!/#mascheerkannt/i.test(tags)) tags = "#mascheerkannt " + tags;   // Marken-Hashtag immer dabei
+  const marke = EINSTELLUNGEN.hashtag;
+  if (!tags.toLowerCase().includes(marke.toLowerCase())) tags = marke + " " + tags;   // Marken-Hashtag immer dabei
   $("upText").value = [zustand.meta.BESCHREIBUNG, tags].filter(Boolean).join("\n\n");
   $("hochladen").hidden = false;
 }
@@ -481,15 +484,17 @@ async function exportieren() {
 // ----------------------------------------------------------- Claude-Prompt
 async function promptKopieren() {
   const vorlage = VORLAGE_TEXT;
-  const prompt = `Schreib mir 5 Skripte für meinen Kanal „Masche erkannt“ (Betrugsmaschen erkennen, YouTube Shorts/TikTok).
-Themen: [HIER THEMEN EINTRAGEN]
+  const k = EINSTELLUNGEN;
+  const prompt = `Schreib mir 5 Skripte für meinen Kanal „${k.name}“ (${k.thema}, TikTok/YouTube Shorts).
+Themen: [HIER THEMEN EINTRAGEN – oder leer lassen, dann such passende aus]
 
 Regeln:
 - Genau dieses Format (jede Szene beginnt mit [art] oder [art: Titel], SPRICH: = Vorlesetext)
 - Pro Skript ca. 150–170 Wörter Vorlesetext (über 1 Minute)
-- Aufbau: Hook, Masche zeigen (sms/chat/anruf/mail), Warnzeichen, Tipps, Schluss
-- Nur erfundene Namen, Nummern und Links, keine echten Firmenlogos
-- Hashtags immer mit #mascheerkannt
+- Aufbau: ${k.aufbau}
+- ${k.regeln}
+- Schluss immer: SPRICH: ${k.stempel.join(" ").replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase())}. ${k.schlusszeile}
+- Hashtags immer mit ${k.hashtag}
 - Jedes Skript in einen eigenen Codeblock
 
 Format-Vorlage:
@@ -500,14 +505,54 @@ ${vorlage}`;
   setTimeout(() => (b.textContent = "Prompt für Claude kopieren"), 2000);
 }
 
+// -------------------------------------------------------------------- Kanal
+function kanalOberflaeche() {
+  const k = EINSTELLUNGEN;
+  document.title = `${k.name} – Video-Maker`;
+  $("markeText").textContent = k.marke;
+  document.documentElement.style.setProperty("--rot", k.akzent);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", k.hintergrund[0]);
+  $("kanalWahl").value = k.id;
+  let m = null;
+  try { m = localStorage.getItem(speicherName("musik")); } catch (e) { /* egal */ }
+  $("musikWahl").value = m !== null ? m : k.musik;
+  $("musikDateiReihe").hidden = $("musikWahl").value !== "datei";
+}
+
+async function kanalWechseln(id, ersterStart = false) {
+  if (!ersterStart) speichern($("skript").value);
+  vorschauStop();
+  kanalSetzen(id);
+  try { localStorage.setItem("videomaker-kanal", id); } catch (e) { /* egal */ }
+  const u = new URL(location.href);
+  if (u.searchParams.get("kanal") !== id) { u.searchParams.set("kanal", id); history.replaceState(null, "", u); }
+  kanalOberflaeche();
+  textDatei("vorlage").then((t) => (VORLAGE_TEXT = t));
+  $("skript").value = laden() || await textDatei("beispiel");
+  // Stimme gehört zum alten Skript → zurücksetzen
+  if (!ersterStart) {
+    zustand.stimme = null; zustand.festeDauern = null;
+    $("btnExport").disabled = true;
+    $("exportInfo").textContent = "Erst die Stimme aufnehmen oder erzeugen.";
+    $("stimmeInfo").textContent = "";
+    $("stimmePlayer").hidden = true;
+    $("download").hidden = true; $("teilen").hidden = true; $("hochladen").hidden = true;
+  }
+  zustand.sfxSchluessel = ""; zustand.musikSchluessel = ""; zustand.vorschauZeit = 0;
+  skriptAktualisieren();
+}
+
 // -------------------------------------------------------------------- Start
 async function start() {
   if (IST_IOS && !navigator.standalone) $("iosTipp").hidden = false;
   await schriftenLaden("fonts/");
-  textDatei("vorlage").then((t) => (VORLAGE_TEXT = t));
-  const gespeichert = laden();
-  $("skript").value = gespeichert || await textDatei("beispiel");
-  skriptAktualisieren();
+  // Kanal: aus Link (?kanal=sparen), sonst zuletzt benutzt
+  const sel = $("kanalWahl");
+  for (const k of Object.values(KANAELE)) sel.add(new Option(k.name, k.id));
+  let kanal = new URL(location.href).searchParams.get("kanal");
+  if (!KANAELE[kanal]) { try { kanal = localStorage.getItem("videomaker-kanal"); } catch (e) { kanal = null; } }
+  await kanalWechseln(KANAELE[kanal] ? kanal : STANDARD_KANAL, true);
+  sel.addEventListener("change", () => kanalWechseln(sel.value));
 
   let warte;
   $("skript").addEventListener("input", () => { clearTimeout(warte); warte = setTimeout(skriptAktualisieren, 250); });
@@ -551,18 +596,17 @@ async function start() {
       $("musikName").className = "info fehler";
     }
   });
-  try { const m = localStorage.getItem("masche-erkannt-musik"); if (m !== null) $("musikWahl").value = m; } catch (e) { /* egal */ }
   const musikAnzeige = () => { $("musikDateiReihe").hidden = $("musikWahl").value !== "datei"; };
   musikAnzeige();
   $("musikWahl").addEventListener("change", () => {
     musikAnzeige();
     zustand.musikSchluessel = "";
-    try { localStorage.setItem("masche-erkannt-musik", $("musikWahl").value); } catch (e) { /* egal */ }
+    try { localStorage.setItem(speicherName("musik"), $("musikWahl").value); } catch (e) { /* egal */ }
   });
   $("btnMusikProbe").addEventListener("click", musikProbe);
   $("btnJingle").addEventListener("click", async () => {
     const ac = neuerAudioContext();
-    const puffer = await erkennungstonRendern(RATE);
+    const puffer = await erkennungstonRendern(EINSTELLUNGEN.jingle, RATE);
     const q = ac.createBufferSource(); q.buffer = puffer;
     const g = ac.createGain(); g.gain.value = Math.max(0.4, parseFloat($("sfxLaut").value));
     q.connect(g).connect(ac.destination);
@@ -576,7 +620,7 @@ async function start() {
     planBerechnen();
   });
   $("stempelAn").addEventListener("change", () => {
-    EINSTELLUNGEN.stempel = $("stempelAn").checked;
+    EINSTELLUNGEN.stempelAn = $("stempelAn").checked;
     zustand.sfxSchluessel = "";
     zeichnen(zustand.vorschauZeit);
   });
@@ -585,7 +629,7 @@ async function start() {
   $("btnExport").addEventListener("click", exportieren);
   $("teilen").addEventListener("click", async () => {
     try {
-      await navigator.share({ files: [zustand.teilDatei], title: zustand.meta.TITEL || "Masche erkannt" });
+      await navigator.share({ files: [zustand.teilDatei], title: zustand.meta.TITEL || EINSTELLUNGEN.name });
     } catch (e) { /* abgebrochen */ }
   });
   document.querySelectorAll("[data-kopie]").forEach((b) =>

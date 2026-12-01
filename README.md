@@ -1,4 +1,21 @@
-# Masche erkannt – Video-Maker
+# Video-Maker für Faceless-Kanäle
+
+Ein Werkzeug, mehrere Kanäle. Oben auf der Seite den **Kanal** wählen – oder direkt verlinken:
+
+| Kanal | Thema | Link |
+| --- | --- | --- |
+| Masche erkannt | Betrugsmaschen erkennen | `?kanal=masche` |
+| Clever gespart | Spartipps & Geld sparen | `?kanal=sparen` |
+
+Jeder Kanal hat eigenen Namen, Farben, Stempel, Erkennungston, Musik, Vorlagen und Claude-Prompt – alle Funktionen sind gleich.
+
+## Neuen Kanal anlegen
+
+1. In `js/kanaele.js` einen Eintrag kopieren und anpassen (Name, Stempel, Farben, Hashtags, Prompt-Thema …).
+2. Ordner `vorlagen/<id>/` mit `beispiel.txt` und `vorlage.txt` anlegen.
+3. Optional: Profilbild und Banner in `marke/<id>/`.
+
+---
 
 Macht aus einem Skript und deiner eigenen Sprachaufnahme ein fertiges Hochkant-Video (1080×1920) für YouTube Shorts und TikTok: Handy-Bildschirme (SMS, Chat, Anruf, E-Mail), Warnzeichen- und Tipp-Karten, große Untertitel, optionale Hintergrundmusik.
 
@@ -38,6 +55,6 @@ SPRICH: Das, was du vorliest (wird Untertitel).
 SPRICH: Masche erkannt. Schick das jemandem, der es wissen muss.
 ```
 
-Weitere Szenen: `[sms: Absender]`, `[anruf: Anrufer]`, `[mail: Absender]`, `[info: Überschrift]` – alle Beispiele in `vorlagen/vorlage.txt`.
+Weitere Szenen: `[sms: Absender]`, `[anruf: Anrufer]`, `[mail: Absender]`, `[info: Überschrift]`, `[vergleich: Titel]` (Vorher/Nachher), `[zahl: Titel]` (hochzählende Zahl) – alle Beispiele in `vorlagen/<kanal>/vorlage.txt`.
 
 Schrift: Inter (SIL Open Font License, siehe `fonts/LIZENZ-Inter.txt`).

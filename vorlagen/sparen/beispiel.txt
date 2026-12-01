@@ -1,0 +1,39 @@
+TITEL: Diese Abos kosten dich hunderte Euro im Jahr
+BESCHREIBUNG: Viele zahlen jeden Monat für Abos, die sie kaum nutzen. So findest du sie und sparst sofort. Beispielzahlen, keine Finanzberatung.
+HASHTAGS: #sparen #abo #geldsparen #spartipps #clevergespart #shorts
+
+[hook]
+Du zahlst jeden Monat für Dinge, die du gar nicht nutzt.
+SPRICH: Du zahlst jeden Monat für Dinge, die du gar nicht nutzt? Dann schau mal genau hin.
+
+[sms: Musterbank]
+Lastschrift: StreamFlix 13,99 €
+Lastschrift: FitnessApp Pro 9,99 €
+Lastschrift: CloudSpeicher Plus 2,99 €
+Lastschrift: MusikBox Family 17,99 €
+SPRICH: So sieht das bei vielen aus: Ein Streaming-Dienst hier, eine Fitness-App da, ein bisschen Cloud-Speicher und Musik. Einzeln wirken die Beträge klein. Darum fallen sie kaum auf.
+
+[vergleich: Abos pro Monat]
+Vorher: 44,96 € für 4 Abos
+Nachher: 13,99 € für 1 Abo
+SPRICH: Jetzt der Check: Welches Abo hast du im letzten Monat wirklich benutzt? Oft bleibt nur eins übrig. Statt fast fünfundvierzig Euro zahlst du dann vierzehn.
+
+[zahl: Ersparnis pro Jahr]
+371,64 €
+= ein ganzer Wochenendtrip
+SPRICH: Aufs Jahr gerechnet sind das über dreihundertsiebzig Euro. Nur fürs Kündigen.
+
+[warnung: Kostenfallen]
+- Gratis-Probemonat läuft automatisch weiter
+- Jahresabo verlängert sich still
+- Doppelte Abos in der Familie
+SPRICH: Achtung bei diesen Kostenfallen: Gratis-Probemonate, die automatisch weiterlaufen. Jahresabos, die sich still verlängern. Und doppelte Abos in der Familie.
+
+[tipp: So sparst du]
+- Kontoauszug nach Lastschriften durchsuchen
+- Ungenutzte Abos sofort kündigen
+- Probemonat direkt nach Abschluss kündigen
+SPRICH: So sparst du: Geh einmal deinen Kontoauszug durch und such nach Lastschriften. Kündige alles, was du nicht nutzt. Online geht das inzwischen über einen Kündigungsbutton. Und Probemonate am besten direkt nach dem Abschließen kündigen.
+
+[schluss]
+SPRICH: Clever gespart. Schick das jemandem, der sparen will.

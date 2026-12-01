@@ -1,4 +1,4 @@
-# VORLAGE – zeigt alle Szenen-Arten. Zeilen mit # werden ignoriert.
+# VORLAGE „Masche erkannt“ – zeigt alle Szenen-Arten. Zeilen mit # werden ignoriert.
 # Kopiere diese Vorlage und ändere den Text.
 #
 # Jede Szene beginnt mit [art] oder [art: Titel].

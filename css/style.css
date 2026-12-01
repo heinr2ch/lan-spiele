@@ -160,3 +160,7 @@ button, .datei, a.gross { -webkit-tap-highlight-color: transparent; touch-action
   .prompter-text { font-size: 21px; }
   .teil-liste { max-height: 300px; }
 }
+
+.kanal-wahl { display: flex; align-items: center; gap: 8px; color: var(--grau); font-size: 13px; font-weight: 600; }
+.kanal-wahl select { min-width: 170px; font-weight: 700; color: var(--text); }
+.punkt { background: var(--rot); }

@@ -1,0 +1,47 @@
+// KANÄLE – hier stehen alle Unterschiede zwischen den Kanälen.
+// Neuen Kanal anlegen: Eintrag kopieren, Werte ändern, Ordner vorlagen/<id>/ mit beispiel.txt und vorlage.txt anlegen.
+
+export const KANAELE = {
+  masche: {
+    id: "masche",
+    name: "Masche erkannt",
+    marke: "MASCHE ERKANNT",                 // Schriftzug oben im Video
+    stempel: ["MASCHE", "ERKANNT"],          // Text im Stempel (2 Zeilen)
+    hashtag: "#mascheerkannt",
+    hashtags: "#betrug #abzocke #mascheerkannt #verbraucherschutz #betrugsmasche #shorts",
+    schlusszeile: "Schick das jemandem, der es wissen muss.",
+    akzent: "#e63946",                        // Markenfarbe
+    hintergrund: ["#10121a", "#1e0c10"],      // Verlauf oben → unten
+    hookSymbol: "warnung",                    // Symbol über dem Einstiegstext
+    stempelAuf: ["sms", "chat", "anruf", "mail"], // auf welchen Szenen der Stempel landen darf
+    jingle: "masche",
+    musik: "spannung",
+    titelWarnung: "Warnzeichen",
+    titelTipp: "So schützt du dich",
+    thema: "Betrugsmaschen erkennen und sich schützen",
+    aufbau: "Hook, Masche zeigen (sms/chat/anruf/mail), Warnzeichen, Tipps, Schluss",
+    regeln: "Nur erfundene Namen, Nummern und Links, keine echten Firmenlogos",
+  },
+  sparen: {
+    id: "sparen",
+    name: "Clever gespart",
+    marke: "CLEVER GESPART",
+    stempel: ["CLEVER", "GESPART"],
+    hashtag: "#clevergespart",
+    hashtags: "#sparen #geldsparen #spartipps #finanzen #clevergespart #shorts",
+    schlusszeile: "Schick das jemandem, der sparen will.",
+    akzent: "#22c55e",
+    hintergrund: ["#0e1714", "#0b1f17"],
+    hookSymbol: "euro",
+    stempelAuf: ["zahl", "vergleich"],
+    jingle: "sparen",
+    musik: "ruhig",
+    titelWarnung: "Kostenfalle",
+    titelTipp: "So sparst du",
+    thema: "Spartipps für den Alltag und Geld sparen allgemein",
+    aufbau: "Hook, Problem zeigen (z. B. sms/mail mit Kosten), Vergleich vorher/nachher, Ersparnis als Zahl, Kostenfallen, Tipps, Schluss",
+    regeln: "Nur erfundene Anbieter- und Produktnamen, realistische Beispielzahlen, keine Anlage- oder Finanzberatung",
+  },
+};
+
+export const STANDARD_KANAL = "masche";

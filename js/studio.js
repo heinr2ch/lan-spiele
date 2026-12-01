@@ -1,12 +1,13 @@
 // Voice-Studio: Skript in Teile zerlegen, jeden Teil einzeln aufnehmen,
 // Live-Spektrum + Pegel, Countdown, Probehören, Wellenform. Läuft komplett im Browser.
 
-import { dekodieren, zuschneiden, RATE } from "./audio.js?v=studio1";
-import { zusammenfuegen } from "./tts.js?v=studio1";
+import { dekodieren, zuschneiden, RATE } from "./audio.js?v=kanal1";
+import { zusammenfuegen } from "./tts.js?v=kanal1";
 
 const ART_NAME = {
   hook: "Einstieg", sms: "SMS", chat: "Chat", anruf: "Anruf", mail: "E-Mail",
   info: "Merksatz", warnung: "Warnzeichen", tipp: "Tipps", schluss: "Schluss",
+  zahl: "Zahl", vergleich: "Vergleich",
 };
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

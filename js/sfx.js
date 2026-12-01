@@ -167,8 +167,46 @@ const EFFEKTE = {
     fm(c, t, hz(43), { dauer: 0.25, laut: 0.18, ratio: 2.76, index: 5, indexEnde: 0.5, hall: 0.2 });
   },
 
-  // ERKENNUNGSTON „Mas-che er-kannt“: d-Moll (Gefahr) → D-Dur (erkannt!)
-  erkennung: (c, t) => {
+  // Zahl zählt hoch: schnelle, leise Klicks
+  zaehlen: (c, t, e) => {
+    const ende = e.bis || t + 1.5;
+    for (let x = t, k = 0; x < ende - 0.05; k++) {
+      fm(c, x, hz(84 + (k % 3)), { dauer: 0.04, laut: 0.05, ratio: 3, index: 1, pan: k % 2 ? 0.2 : -0.2, hall: 0.05 });
+      x += 0.045 + 0.1 * Math.pow((x - t) / (ende - t), 2);   // wird zum Ende langsamer
+    }
+  },
+  // Kasse: „Ka-Ching“
+  kasse: (c, t) => {
+    rauschStoss(c, t, { dauer: 0.05, typ: "highpass", von: 3000, laut: 0.2, hall: 0.05 });
+    sinus(c, t, { freq: 180, freqEnde: 90, dauer: 0.12, laut: 0.25, hall: 0.05 });
+    [0, 0.02].forEach((v, i) => fm(c, t + 0.07 + v, hz(96 + i * 4), { dauer: 0.9, laut: 0.11, ratio: 3.5, index: 1.6, pan: i ? 0.3 : -0.3, hall: 0.45 }));
+  },
+
+  // ERKENNUNGSTON – je nach Kanal
+  erkennung: (c, t, e) => (e.variante === "sparen" ? JINGLE_SPAREN(c, t) : JINGLE_MASCHE(c, t)),
+};
+
+// „Cle-ver ge-spart“: fröhlich aufsteigend in Dur, endet mit Münz-Klingeln
+function JINGLE_SPAREN(c, t) {
+  const ep = (midi, x, d, l, pan) => {
+    fm(c, x, hz(midi), { dauer: d, laut: l, ratio: 1, index: 1.8, indexEnde: 0.25, pan, hall: 0.3 });
+    fm(c, x, hz(midi + 12), { dauer: d * 0.6, laut: l * 0.35, ratio: 3.5, index: 1.2, pan: -pan, hall: 0.4 });
+  };
+  ep(72, t, 0.35, 0.16, -0.25);         // C5  „Cle-“
+  ep(76, t + 0.13, 0.35, 0.16, 0.25);   // E5  „-ver“
+  ep(79, t + 0.26, 0.45, 0.17, 0);      // G5  „ge-“
+  const z = t + 0.44;                   // „-spart“: C-Dur mit hoher Sexte (sonnig)
+  [[60, -0.3], [64, 0.3], [67, -0.15], [72, 0.15], [81, 0]].forEach(([m, p]) =>
+    fm(c, z, hz(m), { dauer: 2.0, laut: 0.08, ratio: 1, index: 1.4, indexEnde: 0.15, attack: 0.008, pan: p, hall: 0.5 }));
+  sinus(c, z, { freq: hz(36), dauer: 1.3, laut: 0.3, hall: 0.12 });
+  // Münzen klimpern links-rechts
+  [0, 0.09, 0.2, 0.34].forEach((v, i) =>
+    fm(c, z + 0.06 + v, hz(100 + (i % 2) * 3), { dauer: 0.5, laut: 0.06 * Math.pow(0.7, i), ratio: 3.7, index: 1.5, pan: i % 2 ? 0.7 : -0.7, hall: 0.45 }));
+}
+
+// ERKENNUNGSTON „Mas-che er-kannt“: d-Moll (Gefahr) → D-Dur (erkannt!)
+function JINGLE_MASCHE(c, t) {
+  {
     const ep = (midi, x, d, l, pan) => {
       fm(c, x, hz(midi), { dauer: d, laut: l, ratio: 1, index: 2.2, indexEnde: 0.3, pan, hall: 0.35 });          // warmes E-Piano
       fm(c, x, hz(midi + 12), { dauer: d * 0.7, laut: l * 0.3, ratio: 3.5, index: 1.3, pan: -pan, hall: 0.45 }); // Glockenschimmer
@@ -184,8 +222,8 @@ const EFFEKTE = {
     // Funkeln mit Echo, das links-rechts springt
     [0, 0.19, 0.38, 0.57].forEach((v, i) =>
       fm(c, z + 0.08 + v, hz(98), { dauer: 0.7, laut: 0.06 * Math.pow(0.55, i), ratio: 3.5, index: 1.1, pan: i % 2 ? 0.75 : -0.75, hall: 0.6 }));
-  },
-};
+  }
+}
 
 // Rendert alle Effekte in einen Stereo-AudioBuffer (passend zur Videolänge)
 export async function effekteRendern(ereignisse, laenge, rate = 48000) {
@@ -210,6 +248,6 @@ export async function effekteRendern(ereignisse, laenge, rate = 48000) {
 }
 
 // Nur den Erkennungston (mit Stempel) erzeugen – zum Anhören
-export function erkennungstonRendern(rate = 48000) {
-  return effekteRendern([{ t: 0.05, art: "stempel" }, { t: 0.25, art: "erkennung" }], 3.2, rate);
+export function erkennungstonRendern(variante = "masche", rate = 48000) {
+  return effekteRendern([{ t: 0.05, art: "stempel" }, { t: 0.25, art: "erkennung", variante }], 3.2, rate);
 }
