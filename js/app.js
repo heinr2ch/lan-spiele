@@ -1,0 +1,339 @@
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN } from "./render.js";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js";
+
+const $ = (id) => document.getElementById(id);
+const leinwand = $("leinwand");
+const ctx = leinwand.getContext("2d");
+
+const zustand = {
+  meta: {}, szenen: [], plan: [], laenge: 0,
+  stimme: null,      // aufbereiteter AudioBuffer
+  musik: null,       // AudioBuffer
+  musikName: "",
+  vorschauZeit: 0, spielt: false,
+};
+
+// ---------------------------------------------------------------- Speichern
+const SPEICHER = "masche-erkannt-skript";
+function speichern(t) { try { localStorage.setItem(SPEICHER, t); } catch (e) { /* egal */ } }
+function laden() { try { return localStorage.getItem(SPEICHER); } catch (e) { return null; } }
+
+async function textDatei(name) {
+  const r = await fetch(`vorlagen/${name}.txt`);
+  return r.text();
+}
+
+// ------------------------------------------------------------------ Skript
+function skriptAktualisieren() {
+  const quelle = $("skript").value;
+  speichern(quelle);
+  const info = $("skriptInfo");
+  try {
+    const { meta, szenen } = skriptLesen(quelle);
+    zustand.meta = meta;
+    zustand.szenen = szenen;
+    const unbekannt = szenen.filter((s) => !["hook", "sms", "chat", "anruf", "mail", "warnung", "tipp", "info", "schluss"].includes(s.typ));
+    const woerter = vorlesetext(szenen).split(/\s+/).filter(Boolean).length;
+    const sek = Math.round(geschaetzteDauer(szenen));
+    if (!szenen.length) {
+      info.textContent = "Noch keine Szene gefunden – fang mit [hook] an.";
+      info.className = "info fehler";
+    } else if (unbekannt.length) {
+      info.textContent = `Unbekannte Szenen-Art: ${unbekannt.map((s) => "[" + s.typ + "]").join(", ")}`;
+      info.className = "info fehler";
+    } else {
+      info.textContent = `${szenen.length} Szenen · ${woerter} Wörter · ca. ${sek} Sekunden` +
+        (sek < 61 ? " · für TikTok-Geld muss es über 1 Minute sein" : " · über 1 Minute");
+      info.className = "info" + (sek < 61 ? "" : " ok");
+    }
+    $("vorlesen").textContent = vorlesetext(szenen);
+  } catch (e) {
+    info.textContent = "Fehler im Skript: " + e.message;
+    info.className = "info fehler";
+  }
+  planBerechnen();
+}
+
+function planBerechnen() {
+  const gesamt = zustand.stimme ? zustand.stimme.duration : Math.max(geschaetzteDauer(zustand.szenen), 1);
+  const { plan, laenge } = zeitplan(zustand.szenen, gesamt);
+  zustand.plan = plan;
+  zustand.laenge = laenge;
+  $("vorschauInfo").textContent = zustand.stimme
+    ? "Vorschau mit deiner Aufnahme."
+    : "Vorschau mit geschätzter Sprechzeit – mit Aufnahme passt alles genau.";
+  zeichnen(Math.min(zustand.vorschauZeit, laenge));
+}
+
+// ----------------------------------------------------------------- Vorschau
+function zeitText(s) {
+  s = Math.max(0, s);
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+
+function zeichnen(t) {
+  zustand.vorschauZeit = t;
+  bildZeichnen(ctx, zustand.plan, t);
+  $("zeitleiste").value = zustand.laenge ? Math.round((t / zustand.laenge) * 1000) : 0;
+  $("zeitAnzeige").textContent = `${zeitText(t)} / ${zeitText(zustand.laenge)}`;
+}
+
+let vorschauAudio = null;
+function vorschauStop() {
+  zustand.spielt = false;
+  $("btnPlay").textContent = "▶ Vorschau";
+  if (vorschauAudio) { try { vorschauAudio.ctx.close(); } catch (e) { /* egal */ } vorschauAudio = null; }
+}
+
+function vorschauStart() {
+  if (zustand.vorschauZeit >= zustand.laenge - 0.05) zustand.vorschauZeit = 0;
+  const ab = zustand.vorschauZeit;
+  zustand.spielt = true;
+  $("btnPlay").textContent = "❚❚ Pause";
+  let uhr;
+  if (zustand.stimme) {
+    const ac = new AudioContext({ sampleRate: RATE });
+    const { ende } = tonAnschliessen(ac, ac.destination, ac.currentTime + 0.05, ab);
+    vorschauAudio = { ctx: ac };
+    const t0 = ac.currentTime + 0.05;
+    uhr = () => ab + (ac.currentTime - t0);
+    void ende;
+  } else {
+    const t0 = performance.now();
+    uhr = () => ab + (performance.now() - t0) / 1000;
+  }
+  const schleife = () => {
+    if (!zustand.spielt) return;
+    const t = uhr();
+    if (t >= zustand.laenge) { zeichnen(zustand.laenge); vorschauStop(); return; }
+    zeichnen(Math.max(ab, t));
+    requestAnimationFrame(schleife);
+  };
+  requestAnimationFrame(schleife);
+}
+
+// Stimme + Musik an ein Ziel anschließen (für Vorschau und Export)
+function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
+  const stimme = ac.createBufferSource();
+  stimme.buffer = zustand.stimme;
+  stimme.connect(ziel);
+  stimme.start(startZeit, Math.min(ab, zustand.stimme.duration));
+  const ende = startZeit + (zustand.laenge - ab);
+  if (zustand.musik) {
+    const m = ac.createBufferSource();
+    m.buffer = zustand.musik;
+    m.loop = true;
+    const g = ac.createGain();
+    const laut = parseFloat($("musikLaut").value);
+    g.gain.setValueAtTime(0, startZeit);
+    g.gain.linearRampToValueAtTime(laut, startZeit + 1);
+    g.gain.setValueAtTime(laut, Math.max(startZeit + 1, ende - 1));
+    g.gain.linearRampToValueAtTime(0, ende);
+    m.connect(g).connect(ziel);
+    m.start(startZeit, ab % zustand.musik.duration);
+    m.stop(ende + 0.1);
+  }
+  return { ende };
+}
+
+// ------------------------------------------------------------------- Stimme
+async function stimmeSetzen(blob, quelle) {
+  const info = $("stimmeInfo");
+  info.className = "info";
+  info.textContent = "Ton wird aufbereitet …";
+  try {
+    const roh = await dekodieren(blob);
+    zustand.stimme = await stimmeAufbereiten(roh);
+    const player = $("stimmePlayer");
+    player.src = URL.createObjectURL(blob);
+    player.hidden = false;
+    info.textContent = `${quelle}: ${zustand.stimme.duration.toFixed(1)} Sekunden (Stille am Anfang/Ende gekürzt, Lautstärke angeglichen).`;
+    info.className = "info ok";
+    $("btnExport").disabled = false;
+    $("exportInfo").textContent = "Alles bereit.";
+    zustand.vorschauZeit = 0;
+    planBerechnen();
+  } catch (e) {
+    info.textContent = "Konnte die Aufnahme nicht lesen: " + e.message;
+    info.className = "info fehler";
+  }
+}
+
+let rekorder = null, rekorderUhr = null;
+async function aufnahmeKnopf() {
+  const knopf = $("btnAufnahme");
+  if (!rekorder) {
+    try {
+      vorschauStop();
+      rekorder = new Rekorder();
+      await rekorder.start();
+    } catch (e) {
+      rekorder = null;
+      $("stimmeInfo").textContent = "Kein Zugriff aufs Mikrofon. Bitte im Browser erlauben.";
+      $("stimmeInfo").className = "info fehler";
+      return;
+    }
+    knopf.textContent = "■ Stopp";
+    knopf.classList.add("laeuft");
+    rekorderUhr = setInterval(() => { $("aufnahmeZeit").textContent = zeitText(rekorder.dauer()); }, 250);
+  } else {
+    clearInterval(rekorderUhr);
+    const blob = await rekorder.stop();
+    rekorder = null;
+    knopf.textContent = "● Neu aufnehmen";
+    knopf.classList.remove("laeuft");
+    await stimmeSetzen(blob, "Aufnahme");
+  }
+}
+
+// ------------------------------------------------------------------- Export
+function videoFormat() {
+  const liste = [
+    ["video/mp4;codecs=avc1.640028,mp4a.40.2", "mp4"],
+    ["video/mp4;codecs=avc1.4d0028,mp4a.40.2", "mp4"],
+    ["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "mp4"],
+    ["video/mp4;codecs=avc1.42E01F,opus", "mp4"],
+    ["video/mp4;codecs=avc1,mp4a", "mp4"],
+    ["video/mp4", "mp4"],
+    ["video/webm;codecs=vp9,opus", "webm"],
+    ["video/webm;codecs=vp8,opus", "webm"],
+    ["video/webm", "webm"],
+  ];
+  return liste.find(([t]) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || null;
+}
+
+function dateiname() {
+  const t = (zustand.meta.TITEL || "masche-erkannt").toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+  return t || "masche-erkannt";
+}
+
+async function exportieren() {
+  if (!zustand.stimme) return;
+  const format = videoFormat();
+  if (!format) {
+    $("exportInfo").textContent = "Dein Browser kann keine Videos aufnehmen. Bitte Chrome oder Edge nehmen.";
+    $("exportInfo").className = "info fehler";
+    return;
+  }
+  vorschauStop();
+  planBerechnen();
+  const knopf = $("btnExport");
+  knopf.disabled = true;
+  $("download").hidden = true;
+  $("exportInfo").className = "info";
+  $("exportInfo").textContent = "Video wird erstellt – dauert so lange wie das Video. Bitte diesen Tab offen und sichtbar lassen.";
+
+  const ac = new AudioContext({ sampleRate: RATE });
+  const ziel = ac.createMediaStreamDestination();
+  const bildStrom = leinwand.captureStream(30);
+  const strom = new MediaStream([...bildStrom.getVideoTracks(), ...ziel.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(strom, { mimeType: format[0], videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 192_000 });
+  const teile = [];
+  rec.ondataavailable = (e) => e.data.size && teile.push(e.data);
+  const fertig = new Promise((ok) => { rec.onstop = ok; });
+
+  zeichnen(0);
+  rec.start(500);
+  const start = ac.currentTime + 0.3;
+  tonAnschliessen(ac, ziel, start, 0);
+
+  await new Promise((ok) => {
+    const takt = () => {
+      const t = ac.currentTime - start;
+      if (t >= zustand.laenge) { zeichnen(zustand.laenge); ok(); return; }
+      zeichnen(Math.max(0, t));
+      $("balken").style.width = `${Math.max(0, (t / zustand.laenge) * 100)}%`;
+      requestAnimationFrame(takt);
+    };
+    requestAnimationFrame(takt);
+  });
+  await new Promise((ok) => setTimeout(ok, 300));
+  rec.stop();
+  await fertig;
+  bildStrom.getTracks().forEach((t) => t.stop());
+  ac.close();
+
+  const blob = new Blob(teile, { type: format[0].split(";")[0] });
+  const link = $("download");
+  if (link.href) URL.revokeObjectURL(link.href);
+  link.href = URL.createObjectURL(blob);
+  link.download = `${dateiname()}.${format[1]}`;
+  link.textContent = `Video herunterladen (${format[1].toUpperCase()}, ${(blob.size / 1e6).toFixed(1)} MB)`;
+  link.hidden = false;
+  $("balken").style.width = "100%";
+  $("exportInfo").textContent = "Fertig!" + (format[1] === "webm" ? " (WebM – YouTube und TikTok nehmen das auch an.)" : "");
+  $("exportInfo").className = "info ok";
+  knopf.disabled = false;
+  knopf.textContent = "Nochmal erstellen";
+
+  $("upTitel").value = zustand.meta.TITEL || "";
+  $("upText").value = [zustand.meta.BESCHREIBUNG, zustand.meta.HASHTAGS || EINSTELLUNGEN.hashtags].filter(Boolean).join("\n\n");
+  $("hochladen").hidden = false;
+}
+
+// ----------------------------------------------------------- Claude-Prompt
+async function promptKopieren() {
+  const vorlage = await textDatei("vorlage");
+  const prompt = `Schreib mir 5 Skripte für meinen Kanal „Masche erkannt“ (Betrugsmaschen erkennen, YouTube Shorts/TikTok).
+Themen: [HIER THEMEN EINTRAGEN]
+
+Regeln:
+- Genau dieses Format (jede Szene beginnt mit [art] oder [art: Titel], SPRICH: = Vorlesetext)
+- Pro Skript ca. 150–170 Wörter Vorlesetext (über 1 Minute)
+- Aufbau: Hook, Masche zeigen (sms/chat/anruf/mail), Warnzeichen, Tipps, Schluss
+- Nur erfundene Namen, Nummern und Links, keine echten Firmenlogos
+- Jedes Skript in einen eigenen Codeblock
+
+Format-Vorlage:
+${vorlage}`;
+  await navigator.clipboard.writeText(prompt);
+  const b = $("btnPrompt");
+  b.textContent = "Kopiert ✓";
+  setTimeout(() => (b.textContent = "Prompt für Claude kopieren"), 2000);
+}
+
+// -------------------------------------------------------------------- Start
+async function start() {
+  await schriftenLaden("fonts/");
+  const gespeichert = laden();
+  $("skript").value = gespeichert || await textDatei("beispiel");
+  skriptAktualisieren();
+
+  let warte;
+  $("skript").addEventListener("input", () => { clearTimeout(warte); warte = setTimeout(skriptAktualisieren, 250); });
+  $("vorlagen").addEventListener("change", async (e) => {
+    if (!e.target.value) return;
+    if ($("skript").value.trim() && !confirm("Aktuelles Skript ersetzen?")) { e.target.value = ""; return; }
+    $("skript").value = await textDatei(e.target.value);
+    e.target.value = "";
+    skriptAktualisieren();
+  });
+  $("btnPrompt").addEventListener("click", promptKopieren);
+  $("btnAufnahme").addEventListener("click", aufnahmeKnopf);
+  $("dateiStimme").addEventListener("change", (e) => e.target.files[0] && stimmeSetzen(e.target.files[0], e.target.files[0].name));
+  $("dateiMusik").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      zustand.musik = await dekodieren(f);
+      $("musikName").textContent = f.name;
+      $("musikName").className = "info ok";
+    } catch (err) {
+      $("musikName").textContent = "Konnte die Musik nicht lesen.";
+      $("musikName").className = "info fehler";
+    }
+  });
+  $("btnPlay").addEventListener("click", () => (zustand.spielt ? vorschauStop() : vorschauStart()));
+  $("zeitleiste").addEventListener("input", (e) => { vorschauStop(); zeichnen((e.target.value / 1000) * zustand.laenge); });
+  $("btnExport").addEventListener("click", exportieren);
+  document.querySelectorAll("[data-kopie]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      await navigator.clipboard.writeText($(b.dataset.kopie).value);
+      b.textContent = "✓";
+      setTimeout(() => (b.textContent = "Kopieren"), 1500);
+    }));
+}
+
+start();

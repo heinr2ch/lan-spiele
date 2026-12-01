@@ -1,0 +1,55 @@
+# VORLAGE – zeigt alle Szenen-Arten. Zeilen mit # werden ignoriert.
+# Kopiere diese Vorlage und ändere den Text.
+#
+# Jede Szene beginnt mit [art] oder [art: Titel].
+# SPRICH: = das, was du einsprichst (wird Untertitel).
+# Alle anderen Zeilen = das, was im Bild zu sehen ist.
+
+TITEL: Titel für YouTube und TikTok
+BESCHREIBUNG: Kurzer Beschreibungstext. Quelle: Verbraucherzentrale.
+HASHTAGS: #betrug #abzocke #maschenerkannt #shorts
+
+# Großer Text zum Einstieg (der Bildtext wird auch gesprochen, wenn kein SPRICH da ist)
+[hook]
+Diese SMS sieht echt aus – und kostet dich dein Konto.
+
+# Sperrbildschirm mit SMS-Benachrichtigungen. Titel = Absender. Jede Zeile = eine SMS.
+[sms: Paketdienst]
+Ihr Paket konnte nicht zugestellt werden. Bestätigen Sie Ihre Adresse: paket-info.example
+SPRICH: Die SMS sagt: Dein Paket konnte nicht zugestellt werden.
+
+# Chat. Titel = Name oben. < = Nachricht vom Betrüger, > = deine Antwort.
+[chat: Unbekannt]
+< Hallo, hier ist dein Sohn.
+> Wer ist da?
+SPRICH: Dann kommt diese Nachricht.
+
+# Eingehender Anruf. Titel = Anrufer. 1. Zeile = Unterzeile, weitere Zeilen = was der Anrufer sagt.
+[anruf: Polizei Hannover]
+Festnetz
+Wir haben einen Einbrecher festgenommen.
+SPRICH: Plötzlich ruft die angebliche Polizei an.
+
+# E-Mail. Titel = Absender. 1. Zeile = Betreff, dann Text. Zeile mit ! = roter Knopf.
+[mail: Musterbank Kundenservice]
+Letzte Warnung: Ihr Konto wird gesperrt
+Wir haben ungewöhnliche Aktivitäten festgestellt.
+! Jetzt bestätigen
+SPRICH: Oder diese E-Mail mit einer letzten Warnung.
+
+# Großer Text mit kleiner roter Überschrift
+[info: Wichtig]
+Echte Banken fragen nie nach deiner TAN.
+
+[warnung: Warnzeichen]
+- Zeitdruck
+- Fremder Link
+SPRICH: Die Warnzeichen: Zeitdruck und ein fremder Link.
+
+[tipp: So schützt du dich]
+- Nie auf Links klicken
+- Direkt in der App nachsehen
+SPRICH: So schützt du dich: Nie auf Links klicken.
+
+[schluss]
+SPRICH: Masche erkannt. Schick das jemandem, der es wissen muss.

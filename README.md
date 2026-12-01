@@ -1,29 +1,43 @@
-# 🎮 LAN-Lostrommel
+# Masche erkannt – Video-Maker
 
-Unsere Seite für die LAN-Party: Spiele eintragen, Stimmen vergeben und am LAN-Tag auslosen, was als Nächstes gezockt wird.
+Macht aus einem Skript und deiner eigenen Sprachaufnahme ein fertiges Hochkant-Video (1080×1920) für YouTube Shorts und TikTok: Handy-Bildschirme (SMS, Chat, Anruf, E-Mail), Warnzeichen- und Tipp-Karten, große Untertitel, optionale Hintergrundmusik.
 
-**Passwort:** `lan`
+Läuft komplett im Browser – keine Installation, kein Server, nichts wird hochgeladen.
 
-## Was die Seite kann
-- Eingang nur mit Passwort, dazu Spitzname
-- Spiele eintragen (Genre, min./max. Spieler), doppelte Einträge werden abgefangen
-- ♥ Stimmen: Wer ein Spiel zocken will, klickt drauf
-- **Auslosung** mit Lostrommel: nur Spiele, die zur Spielerzahl passen; Stimmen erhöhen die Chance (abschaltbar); schon Gespieltes wird übersprungen
-- „Heute gespielt“-Liste, mit „Neuer LAN-Tag“ wieder leeren
+## So geht's
 
-## Gemeinsame Liste für alle (Firebase, kostenlos, ca. 5 Minuten)
-Ohne diesen Schritt speichert jeder Browser nur für sich.
+1. **Skript** einfügen (oder mit „Prompt für Claude kopieren“ neue Skripte schreiben lassen).
+2. **Einsprechen** direkt im Browser oder eine Aufnahme vom Handy hochladen.
+3. Optional **Musik** wählen.
+4. **Video erstellen** – dauert so lange wie das Video. Tab dabei offen und sichtbar lassen.
 
-1. Auf <https://console.firebase.google.com> mit einem Google-Konto ein neues Projekt anlegen (z. B. `lan-spiele`, Analytics kann aus).
-2. Links **Build → Realtime Database → Datenbank erstellen**, Standort *europe-west1*, „Im Testmodus starten“.
-3. Unter **Regeln** das hier einfügen und veröffentlichen:
-   ```json
-   { "rules": { "lan": { ".read": true, ".write": true } } }
-   ```
-4. **Projekteinstellungen (Zahnrad) → Meine Apps → Web-App (`</>`)** hinzufügen. Firebase zeigt dann ein `firebaseConfig`-Objekt.
-5. Diese Werte in `config.js` statt `null` eintragen (Beispiel steht in der Datei) und committen.
+Am besten in **Chrome oder Edge** benutzen.
 
-Fertig – ab dann sehen alle dieselbe Liste, live.
+## Skript-Format
 
-## Hinweis
-Das Passwort ist ein Türsteher für Freunde, kein echter Schutz: Wer den Quelltext liest, kommt auch so rein.
+```
+TITEL: Titel fürs Hochladen
+BESCHREIBUNG: Text fürs Hochladen
+HASHTAGS: #betrug #shorts
+
+[hook]
+Großer Einstiegstext
+
+[chat: Unbekannt]
+< Nachricht vom Betrüger
+> Deine Antwort
+SPRICH: Das, was du vorliest (wird Untertitel).
+
+[warnung: Warnzeichen]
+- Punkt 1
+
+[tipp: So schützt du dich]
+- Punkt 1
+
+[schluss]
+SPRICH: Masche erkannt. Schick das jemandem, der es wissen muss.
+```
+
+Weitere Szenen: `[sms: Absender]`, `[anruf: Anrufer]`, `[mail: Absender]`, `[info: Überschrift]` – alle Beispiele in `vorlagen/vorlage.txt`.
+
+Schrift: Inter (SIL Open Font License, siehe `fonts/LIZENZ-Inter.txt`).

@@ -1,0 +1,29 @@
+TITEL: „Hallo Mama, das ist meine neue Nummer“ – so erkennst du die Masche
+BESCHREIBUNG: Eine fremde Nummer gibt sich als dein Kind aus und will schnell Geld. So erkennst du den Betrug und schützt dich. Quelle: Verbraucherzentrale.
+HASHTAGS: #betrug #whatsapp #hallomama #abzocke #maschenerkannt #shorts
+
+[hook]
+Dein Kind schreibt dir von einer neuen Nummer? Stopp.
+SPRICH: Dein Kind schreibt dir von einer neuen Nummer? Stopp. Lies das zuerst.
+
+[chat: +49 176 0000000]
+< Hallo Mama, mein Handy ist kaputt. Das ist meine neue Nummer!
+> Oh nein, alles okay bei dir?
+< Ja. Aber ich muss heute noch eine Rechnung bezahlen.
+< Mein altes Konto geht gerade nicht. Kannst du kurz 1.480 € überweisen?
+SPRICH: So läuft die Masche: Eine fremde Nummer schreibt: Hallo Mama, mein Handy ist kaputt, das ist meine neue Nummer. Ein paar Nachrichten später kommt die Bitte: Eine Rechnung muss heute noch bezahlt werden. Das alte Konto geht gerade nicht. Kannst du kurz überweisen?
+
+[warnung: Warnzeichen]
+- Neue Nummer, aber kein Anruf
+- Es geht schnell um Geld
+- Es muss unbedingt heute sein
+SPRICH: Die Warnzeichen: Eine neue Nummer ohne Anruf. Es geht schnell um Geld. Und es soll unbedingt heute passieren.
+
+[tipp: So schützt du dich]
+- Auf der alten Nummer anrufen
+- Frage stellen, die nur dein Kind kennt
+- Nie überweisen, nur weil jemand drängelt
+SPRICH: So schützt du dich: Ruf dein Kind auf der alten Nummer an. Oder stell eine Frage, die nur dein Kind beantworten kann. Überweise nie Geld, nur weil jemand per Nachricht drängelt.
+
+[schluss]
+SPRICH: Masche erkannt. Schick das jemandem, der es wissen muss.
