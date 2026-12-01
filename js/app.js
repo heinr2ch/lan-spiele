@@ -1,8 +1,8 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=marke1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=marke1";
-import { effekteRendern } from "./sfx.js?v=marke1";
-import { musikRendern } from "./musik.js?v=marke1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=marke1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=klang1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=klang1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=klang1";
+import { musikRendern } from "./musik.js?v=klang1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=klang1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -548,6 +548,15 @@ async function start() {
     try { localStorage.setItem("masche-erkannt-musik", $("musikWahl").value); } catch (e) { /* egal */ }
   });
   $("btnMusikProbe").addEventListener("click", musikProbe);
+  $("btnJingle").addEventListener("click", async () => {
+    const ac = neuerAudioContext();
+    const puffer = await erkennungstonRendern(RATE);
+    const q = ac.createBufferSource(); q.buffer = puffer;
+    const g = ac.createGain(); g.gain.value = Math.max(0.4, parseFloat($("sfxLaut").value));
+    q.connect(g).connect(ac.destination);
+    q.start(ac.currentTime + 0.05);
+    q.onended = () => ac.close();
+  });
   $("animAn").addEventListener("change", () => zeichnen(zustand.vorschauZeit));
   $("stempelAn").addEventListener("change", () => {
     EINSTELLUNGEN.stempel = $("stempelAn").checked;
