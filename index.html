@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Masche erkannt – Video-Maker</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=eee6efa">
+<link rel="stylesheet" href="css/style.css?v=anim1">
 </head>
 <body>
 <header>
@@ -86,13 +86,21 @@
 
     <!-- Schritt 3 -->
     <div class="karte">
-      <div class="kopf"><span class="nr">3</span><h2>Musik <small>(optional)</small></h2></div>
+      <div class="kopf"><span class="nr">3</span><h2>Effekte &amp; Musik</h2></div>
+      <div class="reihe">
+        <label class="schalter"><input id="animAn" type="checkbox" checked> Animationen</label>
+        <label class="schalter"><input id="sfxAn" type="checkbox" checked> Soundeffekte</label>
+      </div>
+      <div class="reihe">
+        <label for="sfxLaut">Effekte</label>
+        <input id="sfxLaut" type="range" min="0" max="1" step="0.05" value="0.6">
+      </div>
       <div class="reihe">
         <label class="datei">Musik wählen<input id="dateiMusik" type="file" accept="audio/*"></label>
         <span id="musikName" class="info"></span>
       </div>
       <div class="reihe">
-        <label for="musikLaut">Lautstärke</label>
+        <label for="musikLaut">Musik</label>
         <input id="musikLaut" type="range" min="0" max="0.4" step="0.01" value="0.1">
       </div>
       <p class="klein-text">Kostenlose Musik: YouTube Studio → Audio-Mediathek (Titel ohne Pflicht-Namensnennung).</p>
@@ -130,7 +138,7 @@
   </section>
 </main>
 
-<footer>Schrift: Inter (SIL Open Font License) · Masche erkannt Video-Maker · Version 2026-12-01b</footer>
-<script type="module" src="js/app.js?v=eee6efa"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Masche erkannt Video-Maker · Version 2026-12-01c</footer>
+<script type="module" src="js/app.js?v=anim1"></script>
 </body>
 </html>

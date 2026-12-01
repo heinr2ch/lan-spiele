@@ -241,65 +241,125 @@ function handy(ctx, oben = 200, hoehe = 1250, br = 720) {
   return [sx0, sy0 + 80, sx1, sy1];
 }
 
-function sichtbar(n, f) {
-  if (n === 0) return 0;
-  return Math.min(n, 1 + Math.floor(f * n * 1.05));
+// ------------------------------------------------------------ Animation
+const klemmen = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = (x) => 1 - Math.pow(1 - klemmen(x), 3);
+const easeBack = (x) => { x = klemmen(x); const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+// Ab welchem Anteil (0..1) der Szene ist Eintrag k von n sichtbar?
+export function auftauchen(k, n, von = 0, spanne = 1) {
+  return von + (spanne * k) / (n * 1.05);
 }
 
-function zeichneHook(ctx, s) {
+function sichtbar(n, f, von = 0, spanne = 1) {
+  if (n === 0 || f < von) return 0;
+  return Math.min(n, 1 + Math.floor(((f - von) / spanne) * n * 1.05));
+}
+
+// Eintrag sanft einblenden: hochrutschen, leicht wachsen, einblenden
+function einblenden(ctx, alterSek, ankerX, ankerY, zeichne) {
+  const e = easeBack(alterSek / 0.32);
+  const a = klemmen(alterSek / 0.18);
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.translate(ankerX, ankerY + (1 - easeOut(alterSek / 0.3)) * 40);
+  const sk = 0.82 + 0.18 * e;
+  ctx.scale(sk, sk);
+  ctx.translate(-ankerX, -ankerY);
+  zeichne();
+  ctx.restore();
+}
+
+// ------------------------------------------------------------ Szenen
+function zeichneHook(ctx, s, f, dauer) {
+  const lokal = f * dauer;
   const g = font(ctx, "Black", 92);
   const zeilen = umbrechen(ctx, s.zeilen.join(" "), B - 160);
   const lh = zh(g, 1.15);
   let y = (H - lh * zeilen.length) / 2 - 120;
+  // Warnsymbol springt rein und pulsiert leicht
+  const puls = 1 + 0.06 * Math.sin(lokal * 5) * klemmen(lokal - 0.4);
+  const rein = easeBack(lokal / 0.45);
+  ctx.save();
+  ctx.translate(B / 2, y - 150);
+  ctx.scale(rein * puls, rein * puls);
+  ctx.translate(-B / 2, -(y - 150));
   warnsymbol(ctx, B / 2 - 70, y - 220, 140);
+  ctx.restore();
+  // Zeilen nacheinander
   font(ctx, "Black", 92);
-  for (const z of zeilen) { textMitte(ctx, z, y, WEISS); y += lh; }
+  zeilen.forEach((z, i) => {
+    const alter = lokal - 0.12 - i * 0.12;
+    const yi = y + i * lh;
+    if (alter > 0) einblenden(ctx, alter, B / 2, yi + lh / 2, () => { font(ctx, "Black", 92); textMitte(ctx, z, yi, WEISS); });
+  });
+  y += zeilen.length * lh;
+  const strich = easeOut((lokal - 0.5) / 0.4);
   ctx.fillStyle = ROT;
-  ctx.fillRect(B / 2 - 120, y + 30, 240, 12);
+  ctx.fillRect(B / 2 - 120 * strich, y + 30, 240 * strich, 12);
 }
 
-function zeichneInfo(ctx, s) {
+function zeichneInfo(ctx, s, f, dauer) {
+  const lokal = f * dauer;
   let g = font(ctx, "ExtraBold", 78);
   const zeilen = umbrechen(ctx, s.zeilen.join(" "), B - 180);
   const lh = zh(g, 1.18);
   let y = (H - lh * zeilen.length) / 2 - 150;
-  if (s.titel) { font(ctx, "Bold", 40); textMitte(ctx, s.titel.toUpperCase(), y - 100, ROT); }
-  font(ctx, "ExtraBold", 78);
-  for (const z of zeilen) { textMitte(ctx, z, y, WEISS); y += lh; }
+  if (s.titel) {
+    einblenden(ctx, lokal, B / 2, y - 80, () => { font(ctx, "Bold", 40); textMitte(ctx, s.titel.toUpperCase(), y - 100, ROT); });
+  }
+  zeilen.forEach((z, i) => {
+    const alter = lokal - 0.15 - i * 0.1;
+    const yi = y + i * lh;
+    if (alter > 0) einblenden(ctx, alter, B / 2, yi + lh / 2, () => { font(ctx, "ExtraBold", 78); textMitte(ctx, z, yi, WEISS); });
+  });
 }
 
-function zeichneSms(ctx, s, f) {
+function zeichneSms(ctx, s, f, dauer) {
   const [sx0, sy0, sx1] = handy(ctx);
   font(ctx, "Medium", 32);
   textMitte(ctx, "Dienstag, 1. Dezember", sy0 + 10, HELLGRAU);
   font(ctx, "Bold", 150);
   textMitte(ctx, "9:41", sy0 + 40, WEISS);
   const absender = s.titel || "Unbekannt";
+  const n = s.zeilen.length;
   let y = sy0 + 260;
-  for (let i = 0; i < sichtbar(s.zeilen.length, f); i++) {
+  for (let i = 0; i < sichtbar(n, f); i++) {
     font(ctx, "Regular", 31);
     const zeilen = umbrechen(ctx, s.zeilen[i], sx1 - sx0 - 100);
     const hoehe = 120 + zeilen.length * zh(31, 1.2);
-    rr(ctx, sx0 + 24, y, sx1 - 24, y + hoehe, 34, "#343640");
-    rr(ctx, sx0 + 50, y + 26, sx0 + 92, y + 68, 10, GRUEN);
-    font(ctx, "Medium", 26);
-    text(ctx, "NACHRICHTEN", sx0 + 108, y + 30, HELLGRAU);
-    text(ctx, "jetzt", sx1 - 110, y + 30, HELLGRAU);
-    font(ctx, "Bold", 32);
-    text(ctx, absender, sx0 + 50, y + 78, WEISS);
-    font(ctx, "Regular", 31);
-    let ty = y + 120;
-    for (const z of zeilen) { text(ctx, z, sx0 + 50, ty, HELLGRAU); ty += zh(31, 1.2); }
+    const alter = (f - auftauchen(i, n)) * dauer;
+    const yy = y;
+    einblenden(ctx, alter, B / 2, yy, () => {
+      rr(ctx, sx0 + 24, yy, sx1 - 24, yy + hoehe, 34, "#343640");
+      rr(ctx, sx0 + 50, yy + 26, sx0 + 92, yy + 68, 10, GRUEN);
+      font(ctx, "Medium", 26);
+      text(ctx, "NACHRICHTEN", sx0 + 108, yy + 30, HELLGRAU);
+      text(ctx, "jetzt", sx1 - 110, yy + 30, HELLGRAU);
+      font(ctx, "Bold", 32);
+      text(ctx, absender, sx0 + 50, yy + 78, WEISS);
+      font(ctx, "Regular", 31);
+      let ty = yy + 120;
+      for (const z of zeilen) { text(ctx, z, sx0 + 50, ty, HELLGRAU); ty += zh(31, 1.2); }
+    });
     y += hoehe + 20;
   }
 }
 
-function zeichneChat(ctx, s, f) {
+function tippAnzeige(ctx, x0, y, lokal) {
+  rr(ctx, x0, y, x0 + 130, y + 70, 24, "#202c33");
+  for (let k = 0; k < 3; k++) {
+    const hub = Math.max(0, Math.sin(lokal * 9 - k * 0.9)) * 8;
+    kreis(ctx, x0 + 38 + k * 27, y + 35 - hub, 9, "#8a96a0");
+  }
+}
+
+function zeichneChat(ctx, s, f, dauer) {
   const [sx0, sy0, sx1, sy1] = handy(ctx);
   ctx.fillStyle = "#202c33"; ctx.fillRect(sx0, sy0, sx1 - sx0, 110);
   kreis(ctx, sx0 + 75, sy0 + 55, 35, "#5a606e");
   font(ctx, "Bold", 34); text(ctx, s.titel || "Unbekannt", sx0 + 130, sy0 + 22, WEISS);
-  font(ctx, "Regular", 24); text(ctx, "online", sx0 + 130, sy0 + 64, HELLGRAU);
+  font(ctx, "Regular", 24);
   ctx.fillStyle = "#0b141a"; ctx.fillRect(sx0, sy0 + 110, sx1 - sx0, sy1 - 60 - sy0 - 110);
   const g = font(ctx, "Regular", 36);
   const maxB = (sx1 - sx0) * 0.78;
@@ -309,19 +369,34 @@ function zeichneChat(ctx, s, f) {
     const br = Math.max(...zeilen.map((zz) => breite(ctx, zz))) + 50;
     return { eigen, zeilen, br, hoehe: zeilen.length * zh(g, 1.2) + 34 };
   });
-  const sicht = blasen.slice(0, sichtbar(blasen.length, f));
-  const gesamt = sicht.reduce((a, b) => a + b.hoehe + 18, 0);
+  const n = blasen.length;
+  const anzahl = sichtbar(n, f);
+  const sicht = blasen.slice(0, anzahl);
+  // "schreibt …" kurz bevor die nächste fremde Nachricht kommt
+  const naechste = blasen[anzahl];
+  const bisNaechste = naechste ? (auftauchen(anzahl, n) - f) * dauer : 99;
+  const tippt = naechste && !naechste.eigen && bisNaechste < 0.9;
+  font(ctx, "Regular", 24);
+  text(ctx, tippt ? "schreibt …" : "online", sx0 + 130, sy0 + 64, tippt ? GRUEN : HELLGRAU);
+  const gesamt = sicht.reduce((a, b) => a + b.hoehe + 18, 0) + (tippt ? 88 : 0);
   let y = Math.max(sy0 + 140, sy1 - 90 - gesamt);
-  for (const b of sicht) {
+  sicht.forEach((b, i) => {
     const x0 = b.eigen ? sx1 - 30 - b.br : sx0 + 30;
-    rr(ctx, x0, y, x0 + b.br, y + b.hoehe, 24, b.eigen ? "#005c4b" : "#202c33");
-    let ty = y + 16;
-    for (const zz of b.zeilen) { text(ctx, zz, x0 + 25, ty, WEISS); ty += zh(g, 1.2); }
+    const alter = (f - auftauchen(i, n)) * dauer;
+    const yy = y;
+    einblenden(ctx, alter, b.eigen ? x0 + b.br : x0, yy + b.hoehe, () => {
+      rr(ctx, x0, yy, x0 + b.br, yy + b.hoehe, 24, b.eigen ? "#005c4b" : "#202c33");
+      font(ctx, "Regular", 36);
+      let ty = yy + 16;
+      for (const zz of b.zeilen) { text(ctx, zz, x0 + 25, ty, WEISS); ty += zh(g, 1.2); }
+    });
     y += b.hoehe + 18;
-  }
+  });
+  if (tippt) tippAnzeige(ctx, sx0 + 30, y, f * dauer);
 }
 
-function zeichneAnruf(ctx, s, f) {
+function zeichneAnruf(ctx, s, f, dauer) {
+  const lokal = f * dauer;
   const [sx0, sy0, sx1, sy1] = handy(ctx);
   ctx.fillStyle = "#1c1e28"; ctx.fillRect(sx0, sy0 - 10, sx1 - sx0, sy1 - 60 - sy0 + 10);
   const spricht = s.zeilen.length > 1 && f > 0.25;
@@ -333,9 +408,14 @@ function zeichneAnruf(ctx, s, f) {
   const k = spricht ? 0.6 : 1;
   const cx = B / 2, cy = sy0 + (spricht ? 470 : 560);
   if (!spricht) {
-    const puls = (f * 6) % 1;
-    kreis(ctx, cx, cy, 150 + 40 * puls, null, "#50546a", 4);
-    kreis(ctx, cx, cy, 120, null, "#50546a", 4);
+    // Wellen breiten sich aus
+    for (let w = 0; w < 3; w++) {
+      const p = (lokal * 0.9 + w / 3) % 1;
+      ctx.save();
+      ctx.globalAlpha = 0.7 * (1 - p);
+      kreis(ctx, cx, cy, 115 + p * 110, null, "#7a8099", 4);
+      ctx.restore();
+    }
   }
   kreis(ctx, cx, cy, 110 * k, "#5a606e");
   kreis(ctx, cx, cy - 30 * k, 40 * k, "#969cac");
@@ -343,8 +423,10 @@ function zeichneAnruf(ctx, s, f) {
   font(ctx, "Medium", 28);
   if (!spricht) {
     const by = sy1 - 260;
-    [[B / 2 - 190, ROT, "Ablehnen"], [B / 2 + 190, GRUEN, "Annehmen"]].forEach(([x, farbe, t]) => {
-      kreis(ctx, x, by, 75, farbe);
+    const wackel = Math.sin(lokal * 22) * 6 * (Math.sin(lokal * 3) > 0 ? 1 : 0);
+    [[B / 2 - 190, ROT, "Ablehnen", 0], [B / 2 + 190, GRUEN, "Annehmen", wackel]].forEach(([x, farbe, t, dx]) => {
+      kreis(ctx, x + dx, by, 75, farbe);
+      font(ctx, "Medium", 28);
       textMitte(ctx, t, by + 95, WEISS, x);
     });
   } else {
@@ -353,19 +435,24 @@ function zeichneAnruf(ctx, s, f) {
     textMitte(ctx, "Auflegen", by + 75, WEISS);
     const rest = s.zeilen.slice(1);
     let y = sy0 + 590;
-    font(ctx, "Medium", 32);
-    for (const z of rest.slice(0, sichtbar(rest.length, (f - 0.25) / 0.75))) {
+    rest.slice(0, sichtbar(rest.length, f, 0.25, 0.75)).forEach((z, i) => {
+      font(ctx, "Medium", 32);
       const zeilen = umbrechen(ctx, "„" + z + "“", sx1 - sx0 - 120);
       const hoehe = zeilen.length * zh(32, 1.2) + 30;
-      rr(ctx, sx0 + 40, y, sx1 - 40, y + hoehe, 24, "#343640");
-      let ty = y + 15;
-      for (const zz of zeilen) { text(ctx, zz, sx0 + 70, ty, WEISS); ty += zh(32, 1.2); }
+      const alter = (f - auftauchen(i, rest.length, 0.25, 0.75)) * dauer;
+      const yy = y;
+      einblenden(ctx, alter, sx0 + 40, yy + hoehe, () => {
+        rr(ctx, sx0 + 40, yy, sx1 - 40, yy + hoehe, 24, "#343640");
+        font(ctx, "Medium", 32);
+        let ty = yy + 15;
+        for (const zz of zeilen) { text(ctx, zz, sx0 + 70, ty, WEISS); ty += zh(32, 1.2); }
+      });
       y += hoehe + 16;
-    }
+    });
   }
 }
 
-function zeichneMail(ctx, s, f) {
+function zeichneMail(ctx, s, f, dauer) {
   const [sx0, sy0, sx1, sy1] = handy(ctx);
   ctx.fillStyle = "#fafafc"; ctx.fillRect(sx0, sy0 - 10, sx1 - sx0, sy1 - 60 - sy0 + 10);
   const absender = s.titel || "Kundenservice";
@@ -384,20 +471,34 @@ function zeichneMail(ctx, s, f) {
   let y = sy0 + 160;
   for (const z of umbrechen(ctx, betreff, sx1 - sx0 - 80)) { text(ctx, z, sx0 + 40, y, "#141418"); y += zh(42, 1.15); }
   y += 20;
-  font(ctx, "Regular", 32);
-  for (const absatz of rest.slice(0, sichtbar(rest.length, f))) {
-    for (const z of umbrechen(ctx, absatz, sx1 - sx0 - 80)) { text(ctx, z, sx0 + 40, y, "#32323c"); y += zh(32, 1.25); }
-    y += 18;
-  }
+  rest.slice(0, sichtbar(rest.length, f)).forEach((absatz, i) => {
+    font(ctx, "Regular", 32);
+    const zeilen = umbrechen(ctx, absatz, sx1 - sx0 - 80);
+    const alter = (f - auftauchen(i, rest.length)) * dauer;
+    const yy = y;
+    ctx.save();
+    ctx.globalAlpha = klemmen(alter / 0.4);
+    for (const [j, z] of zeilen.entries()) text(ctx, z, sx0 + 40, yy + j * zh(32, 1.25), "#32323c");
+    ctx.restore();
+    y += zeilen.length * zh(32, 1.25) + 18;
+  });
   if (knopf && f > 0.5) {
     font(ctx, "Bold", 34);
     const tb = breite(ctx, knopf);
-    rr(ctx, B / 2 - tb / 2 - 50, y + 20, B / 2 + tb / 2 + 50, y + 110, 16, ROT);
-    text(ctx, knopf, B / 2 - tb / 2, y + 44, WEISS);
+    const alter = (f - 0.5) * dauer;
+    const puls = 1 + 0.04 * Math.sin(alter * 6);
+    einblenden(ctx, alter, B / 2, y + 65, () => {
+      ctx.save();
+      ctx.translate(B / 2, y + 65); ctx.scale(puls, puls); ctx.translate(-B / 2, -(y + 65));
+      rr(ctx, B / 2 - tb / 2 - 50, y + 20, B / 2 + tb / 2 + 50, y + 110, 16, ROT);
+      font(ctx, "Bold", 34);
+      text(ctx, knopf, B / 2 - tb / 2, y + 44, WEISS);
+      ctx.restore();
+    });
   }
 }
 
-function zeichneListe(ctx, s, f, art) {
+function zeichneListe(ctx, s, f, dauer, art) {
   const warn = art === "warnung";
   const ueberschrift = (s.titel || (warn ? "Warnzeichen" : "So schützt du dich")).toUpperCase();
   const farbe = warn ? ROT : GRUEN;
@@ -413,43 +514,80 @@ function zeichneListe(ctx, s, f, art) {
   ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, hoehe, 44); ctx.clip();
   ctx.fillStyle = farbe; ctx.fillRect(x0, y0, x1 - x0, 150);
   ctx.restore();
+  const lokal = f * dauer;
+  const wipp = warn ? Math.sin(lokal * 4) * 0.08 : 0;
+  ctx.save();
+  ctx.translate(x0 + 83, y0 + 72); ctx.rotate(wipp); ctx.translate(-(x0 + 83), -(y0 + 72));
   if (warn) warnsymbol(ctx, x0 + 45, y0 + 38, 76, WEISS, farbe);
   else haken(ctx, x0 + 45, y0 + 37, 38, WEISS, farbe);
+  ctx.restore();
   font(ctx, "Black", 58); text(ctx, ueberschrift, x0 + 150, y0 + 40, WEISS);
   let y = y0 + 200;
-  font(ctx, "Bold", 50);
-  for (const block of bloecke.slice(0, sichtbar(bloecke.length, f))) {
-    if (warn) kreuz(ctx, x0 + 50, y + 2, 36); else haken(ctx, x0 + 50, y + 2, 36);
-    font(ctx, "Bold", 50);
-    for (const z of block) { text(ctx, z, x0 + 150, y, WEISS); y += zh(50, 1.15); }
-    y += 50;
-  }
+  bloecke.slice(0, sichtbar(bloecke.length, f)).forEach((block, i) => {
+    const alter = (f - auftauchen(i, bloecke.length)) * dauer;
+    const yy = y;
+    einblenden(ctx, alter, x0 + 86, yy + 38, () => {
+      if (warn) kreuz(ctx, x0 + 50, yy + 2, 36); else haken(ctx, x0 + 50, yy + 2, 36);
+      font(ctx, "Bold", 50);
+      let ty = yy;
+      for (const z of block) { text(ctx, z, x0 + 150, ty, WEISS); ty += zh(50, 1.15); }
+    });
+    y += block.length * zh(50, 1.15) + 50;
+  });
 }
 
-function zeichneSchluss(ctx) {
+function zeichneSchluss(ctx, s, f, dauer) {
+  const lokal = f * dauer;
   let y = 560;
-  haken(ctx, B / 2 - 90, y - 260, 90);
-  font(ctx, "Black", 120);
-  for (const z of ["MASCHE", "ERKANNT."]) { textMitte(ctx, z, y, WEISS); y += 140; }
-  ctx.fillStyle = ROT; ctx.fillRect(B / 2 - 140, y + 30, 280, 12);
-  font(ctx, "Bold", 52);
+  const rein = easeBack(lokal / 0.5);
+  ctx.save();
+  ctx.translate(B / 2, y - 170); ctx.scale(rein, rein); ctx.translate(-B / 2, -(y - 170));
+  kreis(ctx, B / 2, y - 170, 90, GRUEN);
+  // Haken wird gezeichnet
+  const p = klemmen((lokal - 0.25) / 0.35);
+  const r = 90, x = B / 2 - 90, yy = y - 260;
+  const punkte = [[x + r * 0.55, yy + r * 1.05], [x + r * 0.9, yy + r * 1.4], [x + r * 1.5, yy + r * 0.65]];
+  ctx.beginPath();
+  ctx.moveTo(...punkte[0]);
+  if (p < 0.4) ctx.lineTo(punkte[0][0] + (punkte[1][0] - punkte[0][0]) * p / 0.4, punkte[0][1] + (punkte[1][1] - punkte[0][1]) * p / 0.4);
+  else { ctx.lineTo(...punkte[1]); const q = (p - 0.4) / 0.6; ctx.lineTo(punkte[1][0] + (punkte[2][0] - punkte[1][0]) * q, punkte[1][1] + (punkte[2][1] - punkte[1][1]) * q); }
+  ctx.strokeStyle = WEISS; ctx.lineWidth = 22; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (p > 0) ctx.stroke();
+  ctx.restore();
+  ["MASCHE", "ERKANNT."].forEach((z, i) => {
+    const alter = lokal - 0.35 - i * 0.15;
+    const yy = y;
+    if (alter > 0) einblenden(ctx, alter, B / 2, yy + 60, () => { font(ctx, "Black", 120); textMitte(ctx, z, yy, WEISS); });
+    y += 140;
+  });
+  const strich = easeOut((lokal - 0.8) / 0.4);
+  ctx.fillStyle = ROT; ctx.fillRect(B / 2 - 140 * strich, y + 30, 280 * strich, 12);
   y += 110;
+  ctx.save();
+  ctx.globalAlpha = klemmen((lokal - 1) / 0.5);
+  font(ctx, "Bold", 52);
   for (const z of umbrechen(ctx, EINSTELLUNGEN.schlusszeile, B - 200)) { textMitte(ctx, z, y, HELLGRAU); y += zh(52, 1.2); }
+  ctx.restore();
 }
 
 const ZEICHNER = {
   hook: zeichneHook, info: zeichneInfo, sms: zeichneSms, chat: zeichneChat, anruf: zeichneAnruf,
-  mail: zeichneMail, warnung: (c, s, f) => zeichneListe(c, s, f, "warnung"),
-  tipp: (c, s, f) => zeichneListe(c, s, f, "tipp"), schluss: zeichneSchluss,
+  mail: zeichneMail, warnung: (c, s, f, d) => zeichneListe(c, s, f, d, "warnung"),
+  tipp: (c, s, f, d) => zeichneListe(c, s, f, d, "tipp"), schluss: zeichneSchluss,
 };
 export const SZENEN_ARTEN = Object.keys(ZEICHNER);
+const HANDY_SZENEN = ["sms", "chat", "anruf", "mail"];
 
-function untertitel(ctx, t) {
+function untertitel(ctx, t, alter) {
   if (!t) return;
   const g = font(ctx, "Black", 70);
   const zeilen = umbrechen(ctx, t.toUpperCase(), B - 160);
   const lh = zh(g, 1.12);
   let y = 1560 - (lh * zeilen.length) / 2;
+  // kurzer "Plopp" bei jedem neuen Untertitel
+  const sk = 1 + 0.12 * (1 - easeOut(alter / 0.14));
+  ctx.save();
+  ctx.translate(B / 2, 1560); ctx.scale(sk, sk); ctx.translate(-B / 2, -1560);
   ctx.lineJoin = "round";
   ctx.lineWidth = 16;
   ctx.strokeStyle = "#000";
@@ -459,19 +597,71 @@ function untertitel(ctx, t) {
     text(ctx, z, x, y, "#ffe63c");
     y += lh;
   }
+  ctx.restore();
 }
 
-export function bildZeichnen(ctx, plan, t) {
+export function bildZeichnen(ctx, plan, t, animiert = true) {
   ctx.textBaseline = "top";
+  ctx.globalAlpha = 1;
   hintergrund(ctx);
   if (!plan.length) return;
   let abschnitt = plan[plan.length - 1];
   for (const p of plan) { if (t < p.start + p.dauer) { abschnitt = p; break; } }
   const s = abschnitt.szene;
-  const f = Math.min(1, Math.max(0, (t - abschnitt.start) / abschnitt.dauer));
-  (ZEICHNER[s.typ] || zeichneInfo)(ctx, s, f);
+  const lokal = Math.max(0, t - abschnitt.start);
+  const f = klemmen(lokal / abschnitt.dauer);
+  const dauer = abschnitt.dauer;
+  const zeichner = ZEICHNER[s.typ] || zeichneInfo;
+  ctx.save();
+  if (animiert) {
+    // Szenenwechsel: von unten hereingleiten und einblenden
+    const e = easeOut(lokal / 0.35);
+    ctx.globalAlpha = e;
+    ctx.translate(0, (1 - e) * 70);
+    // Ganz leichter Zoom bei Handy-Szenen
+    if (HANDY_SZENEN.includes(s.typ)) {
+      const z = 1 + 0.035 * f;
+      ctx.translate(B / 2, 825); ctx.scale(z, z); ctx.translate(-B / 2, -825);
+    }
+    zeichner(ctx, s, f, dauer);
+  } else {
+    zeichner(ctx, s, 1, 1000);
+  }
+  ctx.restore();
   if (!["hook", "schluss", "info"].includes(s.typ)) {
     const teil = abschnitt.teile.find((x) => t < x.start + x.dauer) || abschnitt.teile[abschnitt.teile.length - 1];
-    if (teil) untertitel(ctx, teil.text);
+    if (teil) untertitel(ctx, teil.text, animiert ? t - teil.start : 1);
   }
+}
+
+// ------------------------------------------------------------ Sound-Ereignisse
+// Wann soll welcher Effekt erklingen? (passt zu den Animationen oben)
+export function soundEreignisse(plan) {
+  const liste = [];
+  plan.forEach((p, idx) => {
+    const s = p.szene, d = p.dauer, t0 = p.start;
+    const bei = (anteil) => t0 + anteil * d;
+    if (idx > 0) liste.push({ t: t0, art: "whoosh" });
+    switch (s.typ) {
+      case "hook": liste.push({ t: t0 + 0.05, art: "wumms" }); break;
+      case "sms": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)) + 0.05, art: "sms" })); break;
+      case "chat": s.zeilen.forEach((z, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: z.startsWith(">") ? "senden" : "empfangen" })); break;
+      case "mail": liste.push({ t: t0 + 0.1, art: "mail" }); break;
+      case "anruf": {
+        const ende = s.zeilen.length > 1 ? bei(0.25) : t0 + d;
+        for (let r = t0 + 0.15; r < ende - 0.3; r += 2.2) liste.push({ t: r, art: "klingeln", bis: Math.min(r + 1.4, ende - 0.1) });
+        if (s.zeilen.length > 1) {
+          liste.push({ t: bei(0.25), art: "abheben" });
+          const rest = s.zeilen.length - 1;
+          for (let i = 0; i < rest; i++) liste.push({ t: bei(auftauchen(i, rest, 0.25, 0.75)), art: "blase" });
+        }
+        break;
+      }
+      case "warnung": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "falsch" })); break;
+      case "tipp": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "richtig" })); break;
+      case "info": liste.push({ t: t0 + 0.1, art: "pling" }); break;
+      case "schluss": liste.push({ t: t0 + 0.25, art: "erfolg" }); break;
+    }
+  });
+  return liste;
 }

@@ -1,6 +1,7 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN } from "./render.js?v=eee6efa";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=eee6efa";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=eee6efa";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=anim1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=anim1";
+import { effekteRendern } from "./sfx.js?v=anim1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=anim1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -13,6 +14,7 @@ const zustand = {
   musikName: "",
   vorschauZeit: 0, spielt: false,
   festeDauern: null, // genaue Szenen-Dauern bei KI-Stimme
+  sfx: null, sfxSchluessel: "",
 };
 
 // ------------------------------------------------------------ Geräte-Hilfen
@@ -125,7 +127,7 @@ function zeitText(s) {
 
 function zeichnen(t) {
   zustand.vorschauZeit = t;
-  bildZeichnen(ctx, zustand.plan, t);
+  bildZeichnen(ctx, zustand.plan, t, $("animAn").checked);
   $("zeitleiste").value = zustand.laenge ? Math.round((t / zustand.laenge) * 1000) : 0;
   $("zeitAnzeige").textContent = `${zeitText(t)} / ${zeitText(zustand.laenge)}`;
 }
@@ -142,18 +144,17 @@ function vorschauStart() {
   const ab = zustand.vorschauZeit;
   zustand.spielt = true;
   $("btnPlay").textContent = "❚❚ Pause";
-  let uhr;
-  if (zustand.stimme) {
-    const ac = neuerAudioContext();
-    const { ende } = tonAnschliessen(ac, ac.destination, ac.currentTime + 0.05, ab);
-    vorschauAudio = { ctx: ac };
+  // AudioContext sofort anlegen (iPhone erlaubt Ton nur direkt nach dem Tippen)
+  const ac = neuerAudioContext();
+  vorschauAudio = { ctx: ac };
+  let uhr = () => ab;
+  effekteVorbereiten().catch(() => (zustand.sfx = null)).then(() => {
+    if (!zustand.spielt || vorschauAudio?.ctx !== ac) return;
     const t0 = ac.currentTime + 0.05;
-    uhr = () => ab + (ac.currentTime - t0);
-    void ende;
-  } else {
-    const t0 = performance.now();
-    uhr = () => ab + (performance.now() - t0) / 1000;
-  }
+    tonAnschliessen(ac, ac.destination, t0, ab);
+    uhr = () => ab + Math.max(0, ac.currentTime - t0);
+    requestAnimationFrame(schleife);
+  });
   const schleife = () => {
     if (!zustand.spielt) return;
     const t = uhr();
@@ -161,15 +162,34 @@ function vorschauStart() {
     zeichnen(Math.max(ab, t));
     requestAnimationFrame(schleife);
   };
-  requestAnimationFrame(schleife);
+}
+
+// Soundeffekte passend zum aktuellen Plan berechnen (zwischengespeichert)
+async function effekteVorbereiten() {
+  if (!$("sfxAn").checked || !zustand.plan.length) { zustand.sfx = null; return; }
+  const ereignisse = soundEreignisse(zustand.plan);
+  const schluessel = JSON.stringify([ereignisse, zustand.laenge]);
+  if (schluessel === zustand.sfxSchluessel && zustand.sfx) return;
+  zustand.sfx = await effekteRendern(ereignisse, zustand.laenge, RATE);
+  zustand.sfxSchluessel = schluessel;
 }
 
 // Stimme + Musik an ein Ziel anschließen (für Vorschau und Export)
 function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
-  const stimme = ac.createBufferSource();
-  stimme.buffer = zustand.stimme;
-  stimme.connect(ziel);
-  stimme.start(startZeit, Math.min(ab, zustand.stimme.duration));
+  if (zustand.stimme) {
+    const stimme = ac.createBufferSource();
+    stimme.buffer = zustand.stimme;
+    stimme.connect(ziel);
+    stimme.start(startZeit, Math.min(ab, zustand.stimme.duration));
+  }
+  if (zustand.sfx && $("sfxAn").checked) {
+    const fx = ac.createBufferSource();
+    fx.buffer = zustand.sfx;
+    const g = ac.createGain();
+    g.gain.value = parseFloat($("sfxLaut").value);
+    fx.connect(g).connect(ziel);
+    fx.start(startZeit, Math.min(ab, zustand.sfx.duration));
+  }
   const ende = startZeit + (zustand.laenge - ab);
   if (zustand.musik) {
     const m = ac.createBufferSource();
@@ -342,6 +362,7 @@ async function exportieren() {
   document.addEventListener("visibilitychange", sichtbarkeit);
 
   const ac = neuerAudioContext();
+  try { await effekteVorbereiten(); } catch (e) { zustand.sfx = null; }
   const ziel = ac.createMediaStreamDestination();
   const bildStrom = leinwand.captureStream(30);
   const strom = new MediaStream([...bildStrom.getVideoTracks(), ...ziel.stream.getAudioTracks()]);
@@ -467,6 +488,7 @@ async function start() {
       $("musikName").className = "info fehler";
     }
   });
+  $("animAn").addEventListener("change", () => zeichnen(zustand.vorschauZeit));
   $("btnPlay").addEventListener("click", () => (zustand.spielt ? vorschauStop() : vorschauStart()));
   $("zeitleiste").addEventListener("input", (e) => { vorschauStop(); zeichnen((e.target.value / 1000) * zustand.laenge); });
   $("btnExport").addEventListener("click", exportieren);
