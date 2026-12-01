@@ -1,10 +1,11 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=kanal1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=kanal1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=kanal1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=kanal1";
-import { musikRendern } from "./musik.js?v=kanal1";
-import { Studio } from "./studio.js?v=kanal1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=kanal1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=projekt1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=projekt1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=projekt1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=projekt1";
+import { musikRendern } from "./musik.js?v=projekt1";
+import { Studio } from "./studio.js?v=projekt1";
+import * as P from "./projekte.js?v=projekt1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=projekt1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -70,7 +71,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=kanal1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=projekt1`);
   return r.text();
 }
 
@@ -78,6 +79,7 @@ async function textDatei(name) {
 function skriptAktualisieren() {
   const quelle = $("skript").value;
   speichern(quelle);
+  spaeterSpeichern();
   const info = $("skriptInfo");
   try {
     const { meta, szenen } = skriptLesen(quelle);
@@ -86,7 +88,10 @@ function skriptAktualisieren() {
     const unbekannt = szenen.filter((s) => !SZENEN_ARTEN.includes(s.typ));
     const woerter = vorlesetext(szenen).split(/\s+/).filter(Boolean).length;
     const sek = Math.round(geschaetzteDauer(szenen));
-    if (!szenen.length) {
+    if (!quelle.trim()) {
+      info.textContent = "Leeres Projekt – Skript einfügen, „Prompt für Claude kopieren“ nutzen oder oben eine Vorlage laden.";
+      info.className = "info";
+    } else if (!szenen.length) {
       info.textContent = "Noch keine Szene gefunden – fang mit [hook] an.";
       info.className = "info fehler";
     } else if (unbekannt.length) {
@@ -265,6 +270,7 @@ function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
 // ------------------------------------------------------------------- Stimme
 async function stimmeSetzen(blob, quelle, feste = null) {
   zustand.festeDauern = feste;
+  zustand.stimmeRoh = { blob, quelle: quelle.replace(/ \(gespeichert\)$/, "") };
   const info = $("stimmeInfo");
   info.className = "info";
   info.textContent = "Ton wird aufbereitet …";
@@ -280,8 +286,10 @@ async function stimmeSetzen(blob, quelle, feste = null) {
     $("exportInfo").textContent = "Alles bereit.";
     zustand.vorschauZeit = 0;
     planBerechnen();
+    spaeterSpeichern();
   } catch (e) {
     zustand.festeDauern = null;
+    zustand.stimmeRoh = null;
     info.textContent = "Konnte die Aufnahme nicht lesen: " + e.message;
     info.className = "info fehler";
   }
@@ -473,6 +481,21 @@ async function exportieren() {
   knopf.disabled = false;
   knopf.textContent = "Nochmal erstellen";
 
+  // Video im Projekt ablegen
+  if (zustand.projekt) {
+    try {
+      await P.videoSpeichern({
+        id: P.neueId(), projektId: zustand.projekt.id, kanal: EINSTELLUNGEN.id, name: link.download,
+        titel: zustand.meta.TITEL || "", blob, typ: blob.type, erstellt: Date.now(), groesse: blob.size, dauer: zustand.laenge,
+      });
+      $("exportInfo").textContent += " Im Projekt gespeichert.";
+      videosAnzeigen();
+      P.projektSpeichern(projektSammeln()).catch(() => {});
+    } catch (e) {
+      $("exportInfo").textContent += " (Konnte nicht im Projekt gespeichert werden – Speicher voll? Bitte herunterladen.)";
+    }
+  }
+
   $("upTitel").value = zustand.meta.TITEL || "";
   let tags = (zustand.meta.HASHTAGS || EINSTELLUNGEN.hashtags).replace(/#maschenerkannt/gi, "#mascheerkannt");
   const marke = EINSTELLUNGEN.hashtag;
@@ -505,6 +528,334 @@ ${vorlage}`;
   setTimeout(() => (b.textContent = "Prompt für Claude kopieren"), 2000);
 }
 
+// ----------------------------------------------------------------- Projekte
+let speicherTimer = null, laedt = false;
+const letzterSchluessel = () => `videomaker-letztes-${EINSTELLUNGEN.id}`;
+const datumText = (ms) => new Date(ms).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+const mb = (b) => (b / 1e6).toFixed(b > 1e8 ? 0 : 1) + " MB";
+const html = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function status(text, art = "") { $("speicherStatus").textContent = text; $("speicherStatus").className = "speicher-status " + art; }
+
+function einstellungenHolen() {
+  return {
+    anim: $("animAn").checked, sfx: $("sfxAn").checked, stempel: $("stempelAn").checked, cta: $("ctaAn").checked,
+    sfxLaut: $("sfxLaut").value, musikLaut: $("musikLaut").value, kiStimme: $("kiStimme").value,
+  };
+}
+
+function einstellungenSetzen(e) {
+  e = e || { anim: true, sfx: true, stempel: true, cta: true, sfxLaut: "0.6", musikLaut: "0.1" };
+  $("animAn").checked = e.anim !== false; $("sfxAn").checked = e.sfx !== false;
+  $("stempelAn").checked = e.stempel !== false; $("ctaAn").checked = e.cta !== false;
+  EINSTELLUNGEN.stempelAn = $("stempelAn").checked; EINSTELLUNGEN.cta = $("ctaAn").checked;
+  if (e.sfxLaut) $("sfxLaut").value = e.sfxLaut;
+  if (e.musikLaut) $("musikLaut").value = e.musikLaut;
+  if (e.kiStimme) {
+    const sel = $("kiStimme");
+    if (![...sel.options].some((o) => o.value === e.kiStimme)) sel.add(new Option(e.kiStimme, e.kiStimme));
+    sel.value = e.kiStimme;
+  }
+}
+
+function projektSammeln() {
+  return {
+    ...zustand.projekt,
+    kanal: EINSTELLUNGEN.id,
+    name: $("projektName").value.trim() || "Ohne Namen",
+    skript: $("skript").value,
+    musikWahl: $("musikWahl").value,
+    musikDatei: zustand.musikDateiInfo || null,
+    einstellungen: einstellungenHolen(),
+    stimme: zustand.stimmeRoh ? { ...zustand.stimmeRoh, feste: zustand.festeDauern } : null,
+    takes: studio ? studio.takesHolen() : (zustand.projekt.takes || []),
+  };
+}
+
+async function jetztSpeichern() {
+  clearTimeout(speicherTimer);
+  if (!zustand.projekt || laedt) return;
+  try {
+    const p = projektSammeln();
+    await P.projektSpeichern(p);
+    zustand.projekt = p;
+    status("✓ Gespeichert " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), "ok");
+  } catch (e) {
+    status("⚠ Speichern ging nicht", "fehler");
+  }
+}
+
+function spaeterSpeichern() {
+  if (laedt || !zustand.projekt) return;
+  status("Speichert …");
+  clearTimeout(speicherTimer);
+  speicherTimer = setTimeout(jetztSpeichern, 800);
+}
+
+function pfadAnzeigen() {
+  const p = zustand.projekt;
+  $("projektPfad").textContent = [EINSTELLUNGEN.name, p?.ordner].filter(Boolean).join("  ›  ");
+}
+
+function stimmeZuruecksetzen() {
+  zustand.stimme = null; zustand.festeDauern = null; zustand.stimmeRoh = null;
+  $("btnExport").disabled = true;
+  $("btnExport").textContent = "Video erstellen";
+  $("exportInfo").textContent = "Erst die Stimme aufnehmen oder erzeugen.";
+  $("exportInfo").className = "info";
+  $("stimmeInfo").textContent = "";
+  $("stimmePlayer").hidden = true;
+  $("download").hidden = true; $("teilen").hidden = true; $("hochladen").hidden = true;
+  $("balken").style.width = "0";
+}
+
+async function projektOeffnen(p) {
+  laedt = true;
+  vorschauStop();
+  zustand.projekt = p;
+  try { localStorage.setItem(letzterSchluessel(), p.id); } catch (e) { /* egal */ }
+  $("projektName").value = p.name;
+  pfadAnzeigen();
+  $("skript").value = p.skript || "";
+  einstellungenSetzen(p.einstellungen);
+  $("musikWahl").value = p.musikWahl ?? EINSTELLUNGEN.musik;
+  zustand.musikDateiInfo = p.musikDatei || null;
+  zustand.musikDatei = null;
+  if (p.musikDatei?.blob) {
+    try { zustand.musikDatei = await dekodieren(p.musikDatei.blob); $("musikName").textContent = p.musikDatei.name; } catch (e) { /* egal */ }
+  } else $("musikName").textContent = "";
+  $("musikDateiReihe").hidden = $("musikWahl").value !== "datei";
+  zustand.sfxSchluessel = ""; zustand.musikSchluessel = ""; zustand.vorschauZeit = 0;
+  stimmeZuruecksetzen();
+  skriptAktualisieren();
+  try {
+    if (studio) await studio.takesSetzen(p.takes);
+    if (p.stimme?.blob) await stimmeSetzen(p.stimme.blob, p.stimme.quelle + " (gespeichert)", p.stimme.feste);
+  } catch (e) { /* Stimme nicht lesbar */ }
+  await videosAnzeigen();
+  laedt = false;
+  status("✓ Geöffnet", "ok");
+}
+
+async function projektNeu({ name, ordner = "", skript = "" } = {}) {
+  await jetztSpeichern();
+  if (!name) {
+    name = prompt("Name für das neue Projekt:", `Video ${new Date().toLocaleDateString("de-DE")}`);
+    if (name === null) return;
+  }
+  const p = {
+    id: P.neueId(), kanal: EINSTELLUNGEN.id, name: name.trim() || "Neues Projekt", ordner,
+    erstellt: Date.now(), skript, musikWahl: EINSTELLUNGEN.musik, einstellungen: null, stimme: null, takes: [],
+  };
+  await P.projektSpeichern(p);
+  await projektOeffnen(p);
+  $("fensterZu")?.click();
+  $("projekteFenster").hidden = true;
+}
+
+// Beim Start / Kanalwechsel: zuletzt benutztes Projekt öffnen, sonst ein erstes anlegen
+async function projektFuerKanalOeffnen() {
+  let liste = [];
+  try { liste = await P.projekteVonKanal(EINSTELLUNGEN.id); } catch (e) { /* kein Speicher */ }
+  let id = null;
+  try { id = localStorage.getItem(letzterSchluessel()); } catch (e) { /* egal */ }
+  const p = liste.find((x) => x.id === id) || liste.sort((a, b) => b.geaendert - a.geaendert)[0];
+  if (p) return projektOeffnen(p);
+  // altes, nur im Browser gemerktes Skript übernehmen – sonst Beispiel
+  const skript = laden() || await textDatei("beispiel");
+  const neu = {
+    id: P.neueId(), kanal: EINSTELLUNGEN.id, name: "Erstes Projekt", ordner: "", erstellt: Date.now(),
+    skript, musikWahl: EINSTELLUNGEN.musik, einstellungen: null, stimme: null, takes: [],
+  };
+  try { await P.projektSpeichern(neu); } catch (e) { /* ohne Speicher weiter */ }
+  return projektOeffnen(neu);
+}
+
+// ---- fertige Videos des Projekts
+async function videosAnzeigen() {
+  const ziel = $("videoListe");
+  if (!zustand.projekt) return;
+  let videos = [];
+  try { videos = await P.videosVonProjekt(zustand.projekt.id); } catch (e) { /* egal */ }
+  $("videoAnzahl").textContent = videos.length;
+  if (!videos.length) { ziel.innerHTML = `<div class="leer">Noch keine Videos. Bei Schritt 4 erstellen – sie landen dann automatisch hier.</div>`; return; }
+  ziel.innerHTML = videos.map((v) => `
+    <div class="video-zeile" data-id="${v.id}">
+      <div class="infos">
+        <div class="name">${html(v.titel || v.name)}</div>
+        <div class="meta">${datumText(v.erstellt)} · ${Math.round(v.dauer || 0)} s · ${mb(v.groesse)}</div>
+      </div>
+      <div class="zeile-knoepfe">
+        <button data-v="ansehen" title="Ansehen">▶</button>
+        <button data-v="laden" title="Herunterladen">⬇</button>
+        ${navigator.canShare ? `<button data-v="teilen" title="Teilen / In Fotos sichern">↗</button>` : ""}
+        <button data-v="loeschen" title="Löschen">🗑</button>
+      </div>
+    </div>`).join("");
+}
+
+async function videoAktion(aktion, id) {
+  const v = await P.videoLaden(id);
+  if (!v) return;
+  if (aktion === "ansehen") {
+    $("videoTitel").textContent = v.titel || v.name;
+    $("videoPlayer").src = URL.createObjectURL(v.blob);
+    $("videoFenster").hidden = false;
+    $("videoPlayer").play().catch(() => {});
+  }
+  if (aktion === "laden") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(v.blob); a.download = v.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  if (aktion === "teilen") {
+    const f = new File([v.blob], v.name, { type: v.typ });
+    try { await navigator.share({ files: [f], title: v.titel || v.name }); } catch (e) { /* abgebrochen */ }
+  }
+  if (aktion === "loeschen" && confirm(`Video „${v.titel || v.name}“ löschen? Das geht nicht rückgängig.`)) {
+    await P.videoLoeschen(id);
+    videosAnzeigen();
+  }
+}
+
+// ---- Projekt-Übersicht
+async function projekteAnzeigen() {
+  await jetztSpeichern();
+  $("projekteTitel").textContent = `Meine Projekte · ${EINSTELLUNGEN.name}`;
+  const liste = (await P.projekteVonKanal(EINSTELLUNGEN.id)).sort((a, b) => b.geaendert - a.geaendert);
+  const anzahl = {};
+  for (const p of liste) anzahl[p.id] = (await P.videosVonProjekt(p.id)).length;
+  const ordner = [...new Set(liste.map((p) => p.ordner || ""))].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b, "de")));
+  $("projektListe").innerHTML = !liste.length ? `<div class="leer">Noch keine Projekte.</div>` : ordner.map((o) => `
+    <div class="ordner-kopf">${o ? "📁 " + html(o) : "Ohne Ordner"}</div>
+    ${liste.filter((p) => (p.ordner || "") === o).map((p) => `
+      <div class="projekt-zeile ${p.id === zustand.projekt?.id ? "aktuell" : ""}" data-id="${p.id}">
+        <div class="infos">
+          <div class="name">${html(p.name)}</div>
+          <div class="meta">geändert ${datumText(p.geaendert || p.erstellt)} · ${anzahl[p.id]} Video${anzahl[p.id] === 1 ? "" : "s"}${p.stimme ? " · Stimme ✓" : ""}</div>
+        </div>
+        <div class="zeile-knoepfe">
+          ${p.id === zustand.projekt?.id ? "" : `<button data-p="oeffnen">Öffnen</button>`}
+          <button data-p="umbenennen" title="Umbenennen">✎</button>
+          <button data-p="ordner" title="In Ordner verschieben">↪</button>
+          <button data-p="kopie" title="Duplizieren">⧉</button>
+          <button data-p="datei" title="Als Datei sichern">⬇</button>
+          <button data-p="loeschen" title="Löschen">🗑</button>
+        </div>
+      </div>`).join("")}`).join("");
+  const sp = await P.speicherBelegt();
+  $("speicherInfo").innerHTML = (sp ? `Speicher im Browser: ${mb(sp.belegt)} belegt. ` : "") +
+    "Alles bleibt nur auf diesem Gerät. Wichtige Projekte mit ⬇ als Datei sichern – damit kannst du sie auch auf ein anderes Gerät holen." +
+    (IST_IOS ? " <b>iPhone:</b> Video-Maker zum Home-Bildschirm hinzufügen, sonst kann Safari Daten nach einigen Tagen ohne Nutzung löschen." : "");
+  $("projekteFenster").hidden = false;
+}
+
+async function ordnerFragen(aktuell = "") {
+  const liste = [...new Set((await P.projekteVonKanal(EINSTELLUNGEN.id)).map((p) => p.ordner).filter(Boolean))];
+  const antwort = prompt(`Ordner-Name (leer lassen = kein Ordner)${liste.length ? "\nVorhanden: " + liste.join(", ") : ""}`, aktuell);
+  return antwort === null ? null : antwort.trim();
+}
+
+async function projektAktion(aktion, id) {
+  const istAktuell = id === zustand.projekt?.id;
+  const p = istAktuell ? projektSammeln() : await P.projektLaden(id);
+  if (!p) return;
+  if (aktion === "oeffnen") { await jetztSpeichern(); await projektOeffnen(p); $("projekteFenster").hidden = true; return; }
+  if (aktion === "umbenennen") {
+    const n = prompt("Neuer Name:", p.name);
+    if (n === null || !n.trim()) return;
+    p.name = n.trim();
+    if (istAktuell) $("projektName").value = p.name;
+  }
+  if (aktion === "ordner") {
+    const o = await ordnerFragen(p.ordner || "");
+    if (o === null) return;
+    p.ordner = o;
+  }
+  if (aktion === "kopie") {
+    const kopie = { ...p, id: P.neueId(), name: p.name + " (Kopie)", erstellt: Date.now() };
+    await P.projektSpeichern(kopie);
+    return projekteAnzeigen();
+  }
+  if (aktion === "datei") {
+    const blob = await P.projektExportieren(p);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${p.name.replace(/[^\wäöüÄÖÜß -]+/g, "").trim() || "projekt"}.videomaker.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    return;
+  }
+  if (aktion === "loeschen") {
+    const n = (await P.videosVonProjekt(id)).length;
+    if (!confirm(`Projekt „${p.name}“${n ? ` mit ${n} Video${n === 1 ? "" : "s"}` : ""} löschen? Das geht nicht rückgängig.`)) return;
+    await P.projektLoeschen(id);
+    if (istAktuell) { zustand.projekt = null; await projektFuerKanalOeffnen(); }
+    return projekteAnzeigen();
+  }
+  await P.projektSpeichern(p);
+  if (istAktuell) { zustand.projekt = p; pfadAnzeigen(); }
+  projekteAnzeigen();
+}
+
+async function projektDateiLaden(datei) {
+  try {
+    const p = await P.projektImportieren(datei);
+    if (!KANAELE[p.kanal]) p.kanal = EINSTELLUNGEN.id;
+    await P.projektSpeichern(p);
+    $("projekteFenster").hidden = true;
+    if (p.kanal !== EINSTELLUNGEN.id) {
+      try { localStorage.setItem(`videomaker-letztes-${p.kanal}`, p.id); } catch (e) { /* egal */ }
+      await kanalWechseln(p.kanal);
+    } else {
+      await jetztSpeichern();
+      await projektOeffnen(p);
+    }
+  } catch (e) {
+    alert("Projekt konnte nicht geladen werden: " + e.message);
+  }
+}
+
+function projektKnoepfeVerbinden() {
+  $("projektName").addEventListener("input", () => { spaeterSpeichern(); });
+  $("btnProjekte").addEventListener("click", projekteAnzeigen);
+  $("btnNeu").addEventListener("click", () => projektNeu());
+  $("btnNeu2").addEventListener("click", () => projektNeu());
+  $("btnDuplizieren").addEventListener("click", async () => {
+    await jetztSpeichern();
+    const p = projektSammeln();
+    const kopie = { ...p, id: P.neueId(), name: p.name + " (Kopie)", erstellt: Date.now() };
+    await P.projektSpeichern(kopie);
+    await projektOeffnen(kopie);
+  });
+  $("btnOrdner").addEventListener("click", async () => {
+    const o = await ordnerFragen(zustand.projekt?.ordner || "");
+    if (o === null) return;
+    zustand.projekt.ordner = o;
+    pfadAnzeigen();
+    jetztSpeichern();
+  });
+  $("btnFensterZu").addEventListener("click", () => ($("projekteFenster").hidden = true));
+  $("projekteFenster").addEventListener("click", (e) => {
+    if (e.target.id === "projekteFenster") { $("projekteFenster").hidden = true; return; }
+    const b = e.target.closest("[data-p]");
+    if (b) projektAktion(b.dataset.p, b.closest("[data-id]").dataset.id);
+  });
+  $("dateiProjekt").addEventListener("change", (e) => { if (e.target.files[0]) projektDateiLaden(e.target.files[0]); e.target.value = ""; });
+  $("videoListe").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]");
+    if (b) videoAktion(b.dataset.v, b.closest("[data-id]").dataset.id);
+  });
+  const videoZu = () => { $("videoFenster").hidden = true; $("videoPlayer").pause(); };
+  $("btnVideoZu").addEventListener("click", videoZu);
+  $("videoFenster").addEventListener("click", (e) => { if (e.target.id === "videoFenster") videoZu(); });
+  // Einstellungen → automatisch speichern
+  for (const id of ["animAn", "sfxAn", "stempelAn", "ctaAn", "musikWahl", "kiStimme"]) $(id).addEventListener("change", spaeterSpeichern);
+  for (const id of ["sfxLaut", "musikLaut"]) $(id).addEventListener("input", spaeterSpeichern);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) jetztSpeichern(); });
+  window.addEventListener("pagehide", () => jetztSpeichern());
+  P.dauerhaftAnfragen();
+}
+
 // -------------------------------------------------------------------- Kanal
 function kanalOberflaeche() {
   const k = EINSTELLUNGEN;
@@ -520,7 +871,7 @@ function kanalOberflaeche() {
 }
 
 async function kanalWechseln(id, ersterStart = false) {
-  if (!ersterStart) speichern($("skript").value);
+  if (!ersterStart) await jetztSpeichern();
   vorschauStop();
   kanalSetzen(id);
   try { localStorage.setItem("videomaker-kanal", id); } catch (e) { /* egal */ }
@@ -528,18 +879,7 @@ async function kanalWechseln(id, ersterStart = false) {
   if (u.searchParams.get("kanal") !== id) { u.searchParams.set("kanal", id); history.replaceState(null, "", u); }
   kanalOberflaeche();
   textDatei("vorlage").then((t) => (VORLAGE_TEXT = t));
-  $("skript").value = laden() || await textDatei("beispiel");
-  // Stimme gehört zum alten Skript → zurücksetzen
-  if (!ersterStart) {
-    zustand.stimme = null; zustand.festeDauern = null;
-    $("btnExport").disabled = true;
-    $("exportInfo").textContent = "Erst die Stimme aufnehmen oder erzeugen.";
-    $("stimmeInfo").textContent = "";
-    $("stimmePlayer").hidden = true;
-    $("download").hidden = true; $("teilen").hidden = true; $("hochladen").hidden = true;
-  }
-  zustand.sfxSchluessel = ""; zustand.musikSchluessel = ""; zustand.vorschauZeit = 0;
-  skriptAktualisieren();
+  await projektFuerKanalOeffnen();
 }
 
 // -------------------------------------------------------------------- Start
@@ -551,7 +891,8 @@ async function start() {
   for (const k of Object.values(KANAELE)) sel.add(new Option(k.name, k.id));
   let kanal = new URL(location.href).searchParams.get("kanal");
   if (!KANAELE[kanal]) { try { kanal = localStorage.getItem("videomaker-kanal"); } catch (e) { kanal = null; } }
-  await kanalWechseln(KANAELE[kanal] ? kanal : STANDARD_KANAL, true);
+  const startKanal = KANAELE[kanal] ? kanal : STANDARD_KANAL;
+  kanalSetzen(startKanal);
   sel.addEventListener("change", () => kanalWechseln(sel.value));
 
   let warte;
@@ -576,6 +917,7 @@ async function start() {
   studio = new Studio($("studio"), {
     neuerAudioContext,
     onFertig: (blob, feste) => stimmeSetzen(blob, "Studio-Aufnahme", feste),
+    onAenderung: () => spaeterSpeichern(),
     onStatus: (text, art) => { $("stimmeInfo").textContent = text; $("stimmeInfo").className = "info " + (art || ""); },
   });
   studio.teileSetzen(zustand.szenen);
@@ -588,7 +930,9 @@ async function start() {
     if (!f) return;
     try {
       zustand.musikDatei = await dekodieren(f);
+      zustand.musikDateiInfo = { name: f.name, blob: f };
       $("musikWahl").value = "datei";
+      spaeterSpeichern();
       $("musikName").textContent = f.name;
       $("musikName").className = "info ok";
     } catch (err) {
@@ -638,6 +982,8 @@ async function start() {
       b.textContent = "✓";
       setTimeout(() => (b.textContent = "Kopieren"), 1500);
     }));
+  projektKnoepfeVerbinden();
+  await kanalWechseln(startKanal, true);
 }
 
 start();

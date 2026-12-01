@@ -1,8 +1,8 @@
 // Voice-Studio: Skript in Teile zerlegen, jeden Teil einzeln aufnehmen,
 // Live-Spektrum + Pegel, Countdown, Probehören, Wellenform. Läuft komplett im Browser.
 
-import { dekodieren, zuschneiden, RATE } from "./audio.js?v=kanal1";
-import { zusammenfuegen } from "./tts.js?v=kanal1";
+import { dekodieren, zuschneiden, RATE } from "./audio.js?v=projekt1";
+import { zusammenfuegen } from "./tts.js?v=projekt1";
 
 const ART_NAME = {
   hook: "Einstieg", sms: "SMS", chat: "Chat", anruf: "Anruf", mail: "E-Mail",
@@ -13,9 +13,11 @@ const ART_NAME = {
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export class Studio {
-  constructor(wurzel, { onFertig, onStatus, neuerAudioContext }) {
+  constructor(wurzel, { onFertig, onStatus, neuerAudioContext, onAenderung }) {
     this.w = wurzel;
     this.onFertig = onFertig;
+    this.onAenderung = onAenderung || (() => {});
+    this.vorrat = new Map();   // gespeicherte Aufnahmen aus einem Projekt: Text → take
     this.onStatus = onStatus || (() => {});
     this.neuerAC = neuerAudioContext;
     this.teile = [];          // { text, typ, take: {buffer, dauer} | null }
@@ -90,7 +92,7 @@ export class Studio {
 
   // Skript-Teile setzen; bereits aufgenommene Teile mit gleichem Text bleiben erhalten
   teileSetzen(szenen) {
-    const alt = new Map(this.teile.filter((t) => t.take).map((t) => [t.text, t.take]));
+    const alt = new Map([...this.vorrat, ...this.teile.filter((t) => t.take).map((t) => [t.text, t.take])]);
     this.teile = szenen.filter((s) => s.sprechtext).map((s) => ({ text: s.sprechtext, typ: s.typ, take: alt.get(s.sprechtext) || null }));
     this.aktiv = Math.min(this.aktiv, Math.max(0, this.teile.length - 1));
     this.zeichneListe();
@@ -258,7 +260,9 @@ export class Studio {
       const roh = await dekodieren(blob);
       const buffer = zuschneiden(roh);
       if (buffer.duration < 0.3) throw new Error("zu kurz");
-      this.teile[nr].take = { buffer, dauer: buffer.duration };
+      this.teile[nr].take = { buffer, dauer: buffer.duration, blob };
+      this.vorrat.set(this.teile[nr].text, this.teile[nr].take);
+      this.onAenderung();
     } catch (e) {
       this.onStatus(`Teil ${nr + 1}: Aufnahme war leer oder zu leise – bitte nochmal.`, "fehler");
       this.zeichneListe();
@@ -352,6 +356,24 @@ export class Studio {
       const h = Math.max(1, m * H);
       c.fillRect(x, (H - h) / 2, 1, h);
     }
+  }
+
+  // ---- für Projekte: Aufnahmen holen / wiederherstellen
+  takesHolen() {
+    return this.teile.filter((t) => t.take?.blob).map((t) => ({ text: t.text, blob: t.take.blob }));
+  }
+
+  async takesSetzen(liste) {
+    this.vorrat = new Map();
+    for (const t of this.teile) t.take = null;
+    for (const { text, blob } of liste || []) {
+      try {
+        const buffer = zuschneiden(await dekodieren(blob));
+        this.vorrat.set(text, { buffer, dauer: buffer.duration, blob });
+      } catch (e) { /* kaputte Aufnahme überspringen */ }
+    }
+    for (const t of this.teile) t.take = this.vorrat.get(t.text) || null;
+    this.zeichneListe();
   }
 
   beenden() {

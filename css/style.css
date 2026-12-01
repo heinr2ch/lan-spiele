@@ -164,3 +164,37 @@ button, .datei, a.gross { -webkit-tap-highlight-color: transparent; touch-action
 .kanal-wahl { display: flex; align-items: center; gap: 8px; color: var(--grau); font-size: 13px; font-weight: 600; }
 .kanal-wahl select { min-width: 170px; font-weight: 700; color: var(--text); }
 .punkt { background: var(--rot); }
+
+/* ---------------------------------------------------------------- Projekte */
+.projekt-karte .kopf { margin-bottom: 10px; flex-wrap: nowrap; }
+.projekt-karte .nr { background: #2a2e3c; font-size: 14px; flex: none; }
+.projekt-titel { flex: 1; min-width: 0; }
+.projekt-pfad { font-size: 12px; color: var(--grau); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.projekt-name { font: 700 18px Inter, sans-serif !important; padding: 4px 8px !important; background: transparent !important; border-color: transparent !important; }
+.projekt-name:hover, .projekt-name:focus { border-color: var(--rand) !important; background: #0f1016 !important; }
+.speicher-status { font-size: 12px; color: var(--grau); white-space: nowrap; }
+.speicher-status.ok { color: var(--gruen); }
+.projekt-knoepfe button { flex: 1; }
+.videos-box { margin-top: 12px; }
+.videos-box summary { cursor: pointer; color: var(--grau); font-size: 14px; }
+.video-liste { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.video-zeile, .projekt-zeile { display: flex; align-items: center; gap: 10px; background: #12141b; border: 1px solid var(--rand); border-radius: 10px; padding: 10px 12px; }
+.video-zeile .infos, .projekt-zeile .infos { flex: 1; min-width: 0; }
+.video-zeile .name, .projekt-zeile .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.video-zeile .meta, .projekt-zeile .meta { font-size: 12px; color: var(--grau); }
+.zeile-knoepfe { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.zeile-knoepfe button { padding: 7px 10px; font-size: 13px; }
+.projekt-zeile.aktuell { border-color: var(--rot); }
+.ordner-kopf { font-size: 13px; font-weight: 700; color: var(--grau); margin: 14px 0 6px; display: flex; align-items: center; gap: 6px; }
+.fenster { position: fixed; inset: 0; background: rgba(5,6,10,.75); z-index: 50; display: grid; place-items: start center; padding: 40px 16px; overflow: auto; }
+.fenster-inhalt { background: var(--karte); border: 1px solid var(--rand); border-radius: 16px; padding: 20px; width: min(720px, 100%); }
+.fenster-kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.fenster-kopf h2 { margin: 0; font-size: 19px; }
+.projekt-liste { margin-top: 6px; }
+.video-fenster video { width: 100%; max-height: 75vh; border-radius: 12px; background: #000; }
+.leer { color: var(--grau); font-size: 14px; padding: 10px 0; }
+@media (max-width: 960px) {
+  .fenster { padding: 12px 8px; }
+  .projekt-zeile, .video-zeile { flex-wrap: wrap; }
+  .zeile-knoepfe { width: 100%; justify-content: flex-start; }
+}

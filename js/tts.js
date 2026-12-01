@@ -77,7 +77,7 @@ export function zusammenfuegen(buffers, pause = 0.35) {
   return { blob: wavKodieren(daten, rate), dauern };
 }
 
-function wavKodieren(daten, rate) {
+export function wavKodieren(daten, rate) {
   const puffer = new ArrayBuffer(44 + daten.length * 2);
   const v = new DataView(puffer);
   const s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));

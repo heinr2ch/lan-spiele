@@ -9,6 +9,13 @@ Ein Werkzeug, mehrere Kanäle. Oben auf der Seite den **Kanal** wählen – oder
 
 Jeder Kanal hat eigenen Namen, Farben, Stempel, Erkennungston, Musik, Vorlagen und Claude-Prompt – alle Funktionen sind gleich.
 
+## Projekte
+
+Oben „📂 Meine Projekte“: pro Kanal beliebig viele Projekte, optional in Ordnern. Ein Projekt speichert automatisch
+Skript, Stimme (Studio-Teile oder KI-Stimme), Musik, Einstellungen und **alle fertigen Videos**.
+Gespeichert wird im Browser (IndexedDB) – nur auf diesem Gerät. Mit ⬇ lässt sich ein Projekt als `.videomaker.json`
+sichern und auf einem anderen Gerät wieder laden (ohne die fertigen Videos).
+
 ## Neuen Kanal anlegen
 
 1. In `js/kanaele.js` einen Eintrag kopieren und anpassen (Name, Stempel, Farben, Hashtags, Prompt-Thema …).
