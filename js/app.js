@@ -1,6 +1,6 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN } from "./render.js";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN } from "./render.js?v=eee6efa";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=eee6efa";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=eee6efa";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
