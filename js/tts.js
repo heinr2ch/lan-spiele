@@ -37,6 +37,7 @@ export async function stimmenListe() {
 // Zahlen und Zeichen so umschreiben, dass die Stimme sie gut ausspricht
 function vorbereiten(text) {
   return text
+    .replace(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?/gu, "")  // Emojis nicht vorlesen
     .replace(/€/g, " Euro")
     .replace(/(\d)\.(\d{3})/g, "$1$2")          // 1.480 -> 1480
     .replace(/„|“|"/g, "")

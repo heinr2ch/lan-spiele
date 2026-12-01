@@ -1,8 +1,8 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=musik1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=musik1";
-import { effekteRendern } from "./sfx.js?v=musik1";
-import { musikRendern } from "./musik.js?v=musik1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=musik1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=emoji1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=emoji1";
+import { effekteRendern } from "./sfx.js?v=emoji1";
+import { musikRendern } from "./musik.js?v=emoji1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=emoji1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");

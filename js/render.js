@@ -36,7 +36,7 @@ export async function schriftenLaden(basis = "fonts/") {
 }
 
 function font(ctx, gewicht, groesse) {
-  ctx.font = `${GEWICHT[gewicht]} ${groesse}px Inter, Arial, sans-serif`;
+  ctx.font = `${GEWICHT[gewicht]} ${groesse}px Inter, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial, sans-serif`;
   return groesse;
 }
 
@@ -578,7 +578,10 @@ const ZEICHNER = {
 export const SZENEN_ARTEN = Object.keys(ZEICHNER);
 const HANDY_SZENEN = ["sms", "chat", "anruf", "mail"];
 
+export const EMOJI = /\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?/gu;
+
 function untertitel(ctx, t, alter) {
+  t = (t || "").replace(EMOJI, "").replace(/\s+/g, " ").trim();   // Emojis im Untertitel weglassen
   if (!t) return;
   const g = font(ctx, "Black", 70);
   const zeilen = umbrechen(ctx, t.toUpperCase(), B - 160);
