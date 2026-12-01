@@ -1,8 +1,8 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=klang1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=klang1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=klang1";
-import { musikRendern } from "./musik.js?v=klang1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=klang1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=tiktok1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=tiktok1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=tiktok1";
+import { musikRendern } from "./musik.js?v=tiktok1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=tiktok1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -112,7 +112,9 @@ function festePassend() {
 
 function planBerechnen() {
   const gesamt = zustand.stimme ? zustand.stimme.duration : Math.max(geschaetzteDauer(zustand.szenen), 1);
-  const { plan, laenge } = zeitplan(zustand.szenen, gesamt, 0.6, festePassend());
+  // Mit Liken/Teilen/Folgen bleibt der Schluss etwas länger stehen
+  const puffer = EINSTELLUNGEN.cta ? 2.4 : 0.6;
+  const { plan, laenge } = zeitplan(zustand.szenen, gesamt, puffer, festePassend());
   zustand.plan = plan;
   zustand.laenge = laenge;
   $("vorschauInfo").textContent = zustand.stimme
@@ -558,6 +560,11 @@ async function start() {
     q.onended = () => ac.close();
   });
   $("animAn").addEventListener("change", () => zeichnen(zustand.vorschauZeit));
+  $("ctaAn").addEventListener("change", () => {
+    EINSTELLUNGEN.cta = $("ctaAn").checked;
+    zustand.sfxSchluessel = "";
+    planBerechnen();
+  });
   $("stempelAn").addEventListener("change", () => {
     EINSTELLUNGEN.stempel = $("stempelAn").checked;
     zustand.sfxSchluessel = "";

@@ -11,6 +11,7 @@ export const EINSTELLUNGEN = {
   schlusszeile: "Schick das jemandem, der es wissen muss.",
   hashtags: "#betrug #abzocke #mascheerkannt #verbraucherschutz #betrugsmasche #shorts",
   stempel: true,
+  cta: true,          // Liken / Teilen / Folgen am Ende
 };
 
 // Ältere Safari-Versionen kennen roundRect noch nicht
@@ -226,7 +227,7 @@ function kreuz(ctx, x, y, r, farbe = ROT) {
   ctx.stroke();
 }
 
-function handy(ctx, oben = 200, hoehe = 1250, br = 720) {
+function handy(ctx, oben = 190, hoehe = 1140, br = 720) {
   const x0 = (B - br) / 2;
   rr(ctx, x0, oben, x0 + br, oben + hoehe, 90, "#08080a", "#464a56", 6);
   const rand = 22;
@@ -509,7 +510,7 @@ function zeichneListe(ctx, s, f, dauer, art) {
   const bloecke = eintraege.map((e) => umbrechen(ctx, e, x1 - x0 - 190));
   const inhalt = bloecke.reduce((a, b) => a + b.length * zh(50, 1.15) + 50, 0);
   const hoehe = 200 + inhalt + 40;
-  const y0 = Math.max(220, (1380 - hoehe) / 2 + 100);
+  const y0 = Math.max(220, (1300 - hoehe) / 2 + 100);
   rr(ctx, x0, y0, x1, y0 + hoehe, 44, DUNKEL, farbe, 6);
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, hoehe, 44); ctx.clip();
@@ -580,24 +581,129 @@ function letzteBetrugsSzene(plan) {
   return null;
 }
 
+// ------------------------------------------------------------ Liken / Teilen / Folgen
+export const CTA_START = 1.25;                       // Sekunden nach Beginn des Schlusses
+export const CTA_TIPPS = { like: 0.55, teilen: 0.95, folgen: 1.35 };
+
+function herzPfad(ctx, cx, cy, r) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + r * 0.9);
+  ctx.bezierCurveTo(cx - r * 1.4, cy, cx - r * 1.05, cy - r * 1.05, cx, cy - r * 0.45);
+  ctx.bezierCurveTo(cx + r * 1.05, cy - r * 1.05, cx + r * 1.4, cy, cx, cy + r * 0.9);
+  ctx.closePath();
+}
+
+function teilenPfad(ctx, cx, cy, r) {
+  // geschwungener Pfeil nach rechts
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.95, cy + r * 0.75);
+  ctx.quadraticCurveTo(cx - r * 0.75, cy - r * 0.25, cx + r * 0.15, cy - r * 0.25);
+  ctx.lineTo(cx + r * 0.15, cy - r * 0.75);
+  ctx.lineTo(cx + r * 1.0, cy + r * 0.0);
+  ctx.lineTo(cx + r * 0.15, cy + r * 0.75);
+  ctx.lineTo(cx + r * 0.15, cy + r * 0.25);
+  ctx.quadraticCurveTo(cx - r * 0.45, cy + r * 0.2, cx - r * 0.95, cy + r * 0.75);
+  ctx.closePath();
+}
+
+function tippWelle(ctx, cx, cy, alter, farbe = WEISS) {
+  if (alter < 0 || alter > 0.5) return;
+  ctx.save();
+  ctx.globalAlpha *= 1 - alter / 0.5;
+  kreis(ctx, cx, cy, 70 + alter * 160, null, farbe, 5);
+  ctx.restore();
+}
+
+function zeichneCta(ctx, lokal) {
+  const c0 = lokal - CTA_START;
+  if (c0 < 0) return;
+  const y = 1180, abstand = 250;
+  const xs = [B / 2 - abstand, B / 2, B / 2 + abstand];
+  const tl = c0 - CTA_TIPPS.like, tt = c0 - CTA_TIPPS.teilen, tf = c0 - CTA_TIPPS.folgen;
+  const huepf = (x) => (x >= 0 && x < 0.35 ? 1 + 0.35 * Math.sin((x / 0.35) * Math.PI) : 1);
+
+  // ❤ Liken
+  einblenden(ctx, c0, xs[0], y, () => {
+    kreis(ctx, xs[0], y, 80, "rgba(255,255,255,0.08)");
+    ctx.save();
+    const sk = huepf(tl);
+    ctx.translate(xs[0], y); ctx.scale(sk, sk); ctx.translate(-xs[0], -y);
+    herzPfad(ctx, xs[0], y + 4, 44);
+    if (tl >= 0) { ctx.fillStyle = "#ff2d55"; ctx.fill(); }
+    else { ctx.strokeStyle = WEISS; ctx.lineWidth = 7; ctx.lineJoin = "round"; ctx.stroke(); }
+    ctx.restore();
+    // Funken
+    if (tl >= 0 && tl < 0.6) {
+      for (let k = 0; k < 8; k++) {
+        const w = (k / 8) * Math.PI * 2, d = 60 + tl * 170;
+        ctx.save(); ctx.globalAlpha *= 1 - tl / 0.6;
+        kreis(ctx, xs[0] + Math.cos(w) * d, y + Math.sin(w) * d, 9 - tl * 10, k % 2 ? "#ff2d55" : "#ffe63c");
+        ctx.restore();
+      }
+    }
+    tippWelle(ctx, xs[0], y, tl, "#ff2d55");
+    font(ctx, "Bold", 36); textMitte(ctx, "Liken", y + 100, WEISS, xs[0]);
+  });
+
+  // ↗ Teilen
+  einblenden(ctx, c0 - 0.15, xs[1], y, () => {
+    kreis(ctx, xs[1], y, 80, "rgba(255,255,255,0.08)");
+    ctx.save();
+    const wackel = tt >= 0 && tt < 0.5 ? Math.sin(tt * 40) * 0.25 * (1 - tt / 0.5) : 0;
+    const sk = huepf(tt);
+    ctx.translate(xs[1], y); ctx.rotate(wackel); ctx.scale(sk, sk); ctx.translate(-xs[1], -y);
+    teilenPfad(ctx, xs[1], y, 46);
+    ctx.fillStyle = tt >= 0 ? "#ffe63c" : WEISS; ctx.fill();
+    ctx.restore();
+    tippWelle(ctx, xs[1], y, tt, "#ffe63c");
+    font(ctx, "Bold", 36); textMitte(ctx, "Teilen", y + 100, WEISS, xs[1]);
+  });
+
+  // + Folgen
+  einblenden(ctx, c0 - 0.3, xs[2], y, () => {
+    // Profilbild: kleiner Stempel im Kreis
+    kreis(ctx, xs[2], y, 72, "#1a1c24", WEISS, 5);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(xs[2], y, 68, 0, Math.PI * 2); ctx.clip();
+    stempel(ctx, xs[2], y, 1, 0.2);
+    ctx.restore();
+    const sk = huepf(tf);
+    const bx = xs[2], by = y + 70;
+    ctx.save(); ctx.translate(bx, by); ctx.scale(sk, sk); ctx.translate(-bx, -by);
+    if (tf >= 0) {
+      haken(ctx, bx - 26, by - 26, 26, GRUEN);
+    } else {
+      kreis(ctx, bx, by, 26, "#ff2d55");
+      ctx.fillStyle = WEISS;
+      ctx.fillRect(bx - 13, by - 3.5, 26, 7); ctx.fillRect(bx - 3.5, by - 13, 7, 26);
+    }
+    ctx.restore();
+    tippWelle(ctx, bx, by, tf, GRUEN);
+    font(ctx, "Bold", 36); textMitte(ctx, tf >= 0 ? "Gefolgt!" : "Folgen", y + 112, WEISS, xs[2]);
+  });
+}
+
 function zeichneSchluss(ctx, s, f, dauer) {
   const lokal = f * dauer;
+  const cta = EINSTELLUNGEN.cta;
   // Haken oben
   const rein = easeBack(lokal / 0.4);
+  const hy = cta ? 330 : 430;
   ctx.save();
-  ctx.translate(B / 2, 430); ctx.scale(rein, rein); ctx.translate(-B / 2, -430);
-  haken(ctx, B / 2 - 70, 360, 70);
+  ctx.translate(B / 2, hy); ctx.scale(rein, rein); ctx.translate(-B / 2, -hy);
+  haken(ctx, B / 2 - 70, hy - 70, 70);
   ctx.restore();
   // Stempel als Markenzeichen
-  stempel(ctx, B / 2, 760, lokal - 0.3, 1.25);
-  let y = 1040;
+  stempel(ctx, B / 2, cta ? 610 : 760, lokal - 0.3, cta ? 1.1 : 1.25);
+  let y = cta ? 860 : 1040;
   ctx.save();
   ctx.globalAlpha *= klemmen((lokal - 0.9) / 0.5);
-  font(ctx, "Bold", 52);
-  for (const z of umbrechen(ctx, EINSTELLUNGEN.schlusszeile, B - 200)) { textMitte(ctx, z, y, HELLGRAU); y += zh(52, 1.2); }
-  font(ctx, "Bold", 40);
-  textMitte(ctx, "#mascheerkannt", y + 40, ROT);
+  font(ctx, "Bold", cta ? 44 : 52);
+  for (const z of umbrechen(ctx, EINSTELLUNGEN.schlusszeile, B - 200)) { textMitte(ctx, z, y, HELLGRAU); y += zh(cta ? 44 : 52, 1.2); }
+  font(ctx, "Bold", 38);
+  textMitte(ctx, "#mascheerkannt", y + 24, ROT);
   ctx.restore();
+  if (cta) zeichneCta(ctx, lokal);
 }
 
 const ZEICHNER = {
@@ -608,19 +714,22 @@ const ZEICHNER = {
 export const SZENEN_ARTEN = Object.keys(ZEICHNER);
 const HANDY_SZENEN = ["sms", "chat", "anruf", "mail"];
 
+const UT_Y = 1430;   // Mitte der Untertitel
+
 export const EMOJI = /\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?/gu;
 
 function untertitel(ctx, t, alter) {
   t = (t || "").replace(EMOJI, "").replace(/\s+/g, " ").trim();   // Emojis im Untertitel weglassen
   if (!t) return;
   const g = font(ctx, "Black", 70);
-  const zeilen = umbrechen(ctx, t.toUpperCase(), B - 160);
+  // TikTok-sicherer Bereich: nicht zu weit unten (Beschreibung) und nicht ganz rechts (Knöpfe)
+  const zeilen = umbrechen(ctx, t.toUpperCase(), B - 280);
   const lh = zh(g, 1.12);
-  let y = 1560 - (lh * zeilen.length) / 2;
+  let y = UT_Y - (lh * zeilen.length) / 2;
   // kurzer "Plopp" bei jedem neuen Untertitel
   const sk = 1 + 0.12 * (1 - easeOut(alter / 0.14));
   ctx.save();
-  ctx.translate(B / 2, 1560); ctx.scale(sk, sk); ctx.translate(-B / 2, -1560);
+  ctx.translate(B / 2, UT_Y); ctx.scale(sk, sk); ctx.translate(-B / 2, -UT_Y);
   ctx.lineJoin = "round";
   ctx.lineWidth = 16;
   ctx.strokeStyle = "#000";
@@ -703,7 +812,14 @@ export function soundEreignisse(plan) {
       case "warnung": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "falsch" })); break;
       case "tipp": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "richtig" })); break;
       case "info": liste.push({ t: t0 + 0.1, art: "pling" }); break;
-      case "schluss": liste.push({ t: t0 + 0.3, art: "stempel" }, { t: t0 + 0.42, art: "erkennung" }); break;
+      case "schluss":
+        liste.push({ t: t0 + 0.3, art: "stempel" }, { t: t0 + 0.42, art: "erkennung" });
+        if (EINSTELLUNGEN.cta) {
+          const c = t0 + CTA_START;
+          liste.push({ t: c, art: "blase" }, { t: c + 0.15, art: "blase" }, { t: c + 0.3, art: "blase" },
+            { t: c + CTA_TIPPS.like, art: "like" }, { t: c + CTA_TIPPS.teilen, art: "teilen" }, { t: c + CTA_TIPPS.folgen, art: "folgen" });
+        }
+        break;
     }
   });
   const letzte = EINSTELLUNGEN.stempel ? letzteBetrugsSzene(plan) : null;

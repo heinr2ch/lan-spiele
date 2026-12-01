@@ -144,6 +144,18 @@ const EFFEKTE = {
     fm(c, t, hz(81), { dauer: 0.5, laut: 0.11, ratio: 1, index: 1.5, pan: -0.1, hall: 0.3 });
     fm(c, t + 0.07, hz(88), { dauer: 0.8, laut: 0.1, ratio: 3.5, index: 1.2, pan: 0.1, hall: 0.4 });
   },
+  like: (c, t) => {
+    sinus(c, t, { freq: 380, freqEnde: 900, dauer: 0.12, laut: 0.22, pan: -0.4, hall: 0.15 });
+    [0, 0.05, 0.1].forEach((v, i) => fm(c, t + 0.04 + v, hz(91 + i * 3), { dauer: 0.35, laut: 0.05, ratio: 3.5, index: 1, pan: -0.4 + i * 0.2, hall: 0.4 }));
+  },
+  teilen: (c, t) => {
+    rauschStoss(c, t - 0.05, { dauer: 0.28, von: 900, bis: 5000, q: 1.4, laut: 0.12, attack: 0.15, pan: -0.2, panBis: 0.6, hall: 0.25 });
+    sinus(c, t + 0.05, { freq: 700, freqEnde: 1100, dauer: 0.12, laut: 0.12, hall: 0.2 });
+  },
+  folgen: (c, t) => {
+    fm(c, t, hz(86), { dauer: 0.4, laut: 0.12, ratio: 1, index: 1.5, pan: 0.4, hall: 0.35 });
+    fm(c, t + 0.1, hz(93), { dauer: 0.9, laut: 0.12, ratio: 3.5, index: 1.2, pan: 0.4, hall: 0.5 });
+  },
   pling: (c, t) => fm(c, t, hz(91), { dauer: 1.2, laut: 0.1, ratio: 3.5, index: 1.4, hall: 0.5 }),
 
   // Der Stempel: tiefer Schlag + trockenes „Klatsch“ + Holz
