@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=projekt1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=laenge1";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -143,8 +143,14 @@ function untertitelStuecke(t, maxWoerter = 4) {
 }
 
 // Geschätzte Sprechdauer (für die Vorschau ohne Aufnahme): ca. 14 Zeichen pro Sekunde
+// Geschätzte Sprechdauer: ca. 2,8 Wörter pro Sekunde (normales Sprechtempo) + Pausen an Satzenden und zwischen Szenen
 export function geschaetzteDauer(szenen) {
-  return szenen.reduce((s, x) => s + (x.sprechtext ? gewicht(x.sprechtext) : 0), 0) / 15;
+  return szenen.reduce((s, x) => {
+    if (!x.sprechtext) return s;
+    const t = x.sprechtext;
+    const woerter = t.split(/\s+/).filter(Boolean).length;
+    return s + woerter / 2.8 + 0.25 * (t.match(/[.!?…]/g) || []).length + 0.1 * (t.match(/[,;:–]/g) || []).length + 0.35;
+  }, 0);
 }
 
 // feste = genaue Dauer je Szene (z. B. von der KI-Stimme), sonst wird geschätzt

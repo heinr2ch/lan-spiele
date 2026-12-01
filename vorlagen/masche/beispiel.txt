@@ -4,26 +4,26 @@ HASHTAGS: #betrug #whatsapp #hallomama #abzocke #mascheerkannt #shorts
 
 [hook]
 Dein Kind schreibt dir von einer neuen Nummer? Stopp.
-SPRICH: Dein Kind schreibt dir von einer neuen Nummer? Stopp. Lies das zuerst.
+SPRICH: Dein Kind schreibt dir von einer neuen Nummer? Stopp. Lies das zuerst. Denn diese eine Nachricht kann dich sehr viel Geld kosten.
 
 [chat: +49 176 0000000]
 < Hallo Mama, mein Handy ist kaputt. Das ist meine neue Nummer!
 > Oh nein, alles okay bei dir?
 < Ja. Aber ich muss heute noch eine Rechnung bezahlen.
 < Mein altes Konto geht gerade nicht. Kannst du kurz 1.480 € überweisen?
-SPRICH: So läuft die Masche: Eine fremde Nummer schreibt: Hallo Mama, mein Handy ist kaputt, das ist meine neue Nummer. Ein paar Nachrichten später kommt die Bitte: Eine Rechnung muss heute noch bezahlt werden. Das alte Konto geht gerade nicht. Kannst du kurz überweisen?
+SPRICH: So läuft die Masche: Eine fremde Nummer schreibt: Hallo Mama, mein Handy ist kaputt, das ist meine neue Nummer. Die Nachricht klingt vertraut, mit Kosenamen und Emojis, wie dein Kind eben schreibt. Ein paar Nachrichten später kommt die Bitte: Eine Rechnung muss heute noch bezahlt werden. Das alte Konto geht gerade nicht. Kannst du kurz überweisen? Und weil du dir Sorgen machst, zahlst du lieber schnell, statt lange nachzufragen. Genau darauf setzen die Betrüger.
 
 [warnung: Warnzeichen]
 - Neue Nummer, aber kein Anruf
 - Es geht schnell um Geld
 - Es muss unbedingt heute sein
-SPRICH: Die Warnzeichen: Eine neue Nummer ohne Anruf. Es geht schnell um Geld. Und es soll unbedingt heute passieren.
+SPRICH: Die Warnzeichen: Eine neue Nummer ohne Anruf. Es geht schnell um Geld. Und es soll unbedingt heute passieren. Außerdem kann dein Kind angeblich gerade nicht telefonieren.
 
 [tipp: So schützt du dich]
 - Auf der alten Nummer anrufen
 - Frage stellen, die nur dein Kind kennt
 - Nie überweisen, nur weil jemand drängelt
-SPRICH: So schützt du dich: Ruf dein Kind auf der alten Nummer an. Oder stell eine Frage, die nur dein Kind beantworten kann. Überweise nie Geld, nur weil jemand per Nachricht drängelt.
+SPRICH: So schützt du dich: Ruf dein Kind auf der alten Nummer an. Oder stell eine Frage, die nur dein Kind beantworten kann, zum Beispiel nach dem Namen eures ersten Haustiers. Überweise nie Geld, nur weil jemand per Nachricht drängelt. Und wenn du schon bezahlt hast: Ruf sofort deine Bank an und geh zur Polizei.
 
 [schluss]
 SPRICH: Masche erkannt. Schick das jemandem, der es wissen muss.

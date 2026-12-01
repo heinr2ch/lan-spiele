@@ -1,11 +1,11 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=projekt1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=projekt1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=projekt1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=projekt1";
-import { musikRendern } from "./musik.js?v=projekt1";
-import { Studio } from "./studio.js?v=projekt1";
-import * as P from "./projekte.js?v=projekt1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=projekt1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=laenge1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=laenge1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=laenge1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=laenge1";
+import { musikRendern } from "./musik.js?v=laenge1";
+import { Studio } from "./studio.js?v=laenge1";
+import * as P from "./projekte.js?v=laenge1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=laenge1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -71,7 +71,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=projekt1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=laenge1`);
   return r.text();
 }
 
@@ -99,8 +99,8 @@ function skriptAktualisieren() {
       info.className = "info fehler";
     } else {
       info.textContent = `${szenen.length} Szenen · ${woerter} Wörter · ca. ${sek} Sekunden` +
-        (sek < 61 ? " · für TikTok-Geld muss es über 1 Minute sein" : " · über 1 Minute");
-      info.className = "info" + (sek < 61 ? "" : " ok");
+        (sek < 65 ? ` · zu kurz: für TikTok-Geld über 1 Minute nötig – ca. ${Math.ceil((68 - sek) * 2.8)} Wörter mehr` : " · über 1 Minute ✓");
+      info.className = "info" + (sek < 65 ? " fehler" : " ok");
     }
     $("vorlesen").textContent = vorlesetext(szenen);
     if (studio) studio.teileSetzen(szenen);
@@ -513,7 +513,7 @@ Themen: [HIER THEMEN EINTRAGEN – oder leer lassen, dann such passende aus]
 
 Regeln:
 - Genau dieses Format (jede Szene beginnt mit [art] oder [art: Titel], SPRICH: = Vorlesetext)
-- Pro Skript ca. 150–170 Wörter Vorlesetext (über 1 Minute)
+- Pro Skript 190–210 Wörter Vorlesetext (gesprochen ca. 75 Sekunden). Das ist Pflicht: unter 1 Minute ist unbrauchbar, lieber etwas mehr als zu wenig. Zähl die Wörter nach und verlängere zu kurze Skripte (z. B. ein konkretes Beispiel oder einen weiteren Tipp ergänzen).
 - Aufbau: ${k.aufbau}
 - ${k.regeln}
 - Schluss immer: SPRICH: ${k.stempel.join(" ").replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase())}. ${k.schlusszeile}

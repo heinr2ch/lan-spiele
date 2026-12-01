@@ -4,14 +4,14 @@ HASHTAGS: #sparen #abo #geldsparen #spartipps #clevergespart #shorts
 
 [hook]
 Du zahlst jeden Monat für Dinge, die du gar nicht nutzt.
-SPRICH: Du zahlst jeden Monat für Dinge, die du gar nicht nutzt? Dann schau mal genau hin.
+SPRICH: Du zahlst jeden Monat für Dinge, die du gar nicht nutzt? Dann schau mal genau hin. Denn genau hier verschwindet bei vielen jeden Monat Geld, ohne dass sie es merken.
 
 [sms: Musterbank]
 Lastschrift: StreamFlix 13,99 €
 Lastschrift: FitnessApp Pro 9,99 €
 Lastschrift: CloudSpeicher Plus 2,99 €
 Lastschrift: MusikBox Family 17,99 €
-SPRICH: So sieht das bei vielen aus: Ein Streaming-Dienst hier, eine Fitness-App da, ein bisschen Cloud-Speicher und Musik. Einzeln wirken die Beträge klein. Darum fallen sie kaum auf.
+SPRICH: So sieht das bei vielen aus: Ein Streaming-Dienst hier, eine Fitness-App da, ein bisschen Cloud-Speicher und Musik. Einzeln wirken die Beträge klein. Darum fallen sie kaum auf. Und weil alles automatisch abgebucht wird, vergisst man schnell, was man eigentlich alles bezahlt.
 
 [vergleich: Abos pro Monat]
 Vorher: 44,96 € für 4 Abos
@@ -21,13 +21,13 @@ SPRICH: Jetzt der Check: Welches Abo hast du im letzten Monat wirklich benutzt? 
 [zahl: Ersparnis pro Jahr]
 371,64 €
 = ein ganzer Wochenendtrip
-SPRICH: Aufs Jahr gerechnet sind das über dreihundertsiebzig Euro. Nur fürs Kündigen.
+SPRICH: Aufs Jahr gerechnet sind das über dreihundertsiebzig Euro. Nur fürs Kündigen. Ohne auf irgendetwas zu verzichten, das du wirklich nutzt.
 
 [warnung: Kostenfallen]
 - Gratis-Probemonat läuft automatisch weiter
 - Jahresabo verlängert sich still
 - Doppelte Abos in der Familie
-SPRICH: Achtung bei diesen Kostenfallen: Gratis-Probemonate, die automatisch weiterlaufen. Jahresabos, die sich still verlängern. Und doppelte Abos in der Familie.
+SPRICH: Achtung bei diesen Kostenfallen: Gratis-Probemonate, die automatisch weiterlaufen. Jahresabos, die sich still verlängern. Und doppelte Abos in der Familie, zum Beispiel wenn zwei Leute denselben Dienst einzeln bezahlen.
 
 [tipp: So sparst du]
 - Kontoauszug nach Lastschriften durchsuchen
