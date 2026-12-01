@@ -441,6 +441,15 @@ async function start() {
     skriptAktualisieren();
   });
   $("btnPrompt").addEventListener("click", promptKopieren);
+  $("btnLeeren").addEventListener("click", () => {
+    const feld = $("skript");
+    if (feld.value.trim() && !confirm("Skript wirklich leeren?")) return;
+    vorschauStop();
+    feld.value = "";
+    zustand.vorschauZeit = 0;
+    skriptAktualisieren();
+    feld.focus();
+  });
   $("btnAufnahme").addEventListener("click", aufnahmeKnopf);
   $("tabSelbst").addEventListener("click", () => tabWaehlen(false));
   $("tabKi").addEventListener("click", () => tabWaehlen(true));
