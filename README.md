@@ -7,7 +7,7 @@ Läuft komplett im Browser – keine Installation, kein Server, nichts wird hoch
 ## So geht's
 
 1. **Skript** einfügen (oder mit „Prompt für Claude kopieren“ neue Skripte schreiben lassen).
-2. **Einsprechen** direkt im Browser oder eine Aufnahme vom Handy hochladen.
+2. **Stimme:** selbst einsprechen (im Browser oder Aufnahme hochladen) oder eine kostenlose **KI-Stimme** erzeugen lassen (Piper, läuft im Browser; Stimme „Thorsten“ ist CC0 und frei nutzbar).
 3. Optional **Musik** wählen.
 4. **Video erstellen** – dauert so lange wie das Video. Tab dabei offen und sichtbar lassen.
 

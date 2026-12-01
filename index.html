@@ -56,12 +56,28 @@
 
     <!-- Schritt 2 -->
     <div class="karte">
-      <div class="kopf"><span class="nr">2</span><h2>Einsprechen</h2></div>
+      <div class="kopf"><span class="nr">2</span><h2>Stimme</h2></div>
+      <div class="tabs">
+        <button id="tabSelbst" class="tab aktiv">🎙 Selbst einsprechen</button>
+        <button id="tabKi" class="tab">✨ KI-Stimme</button>
+      </div>
       <div id="vorlesen" class="vorlesen"></div>
-      <div class="reihe">
-        <button id="btnAufnahme" class="aufnahme">● Aufnehmen</button>
-        <label class="datei">Datei wählen<input id="dateiStimme" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav"></label>
-        <span id="aufnahmeZeit" class="zeit"></span>
+      <div id="bereichSelbst">
+        <div class="reihe">
+          <button id="btnAufnahme" class="aufnahme">● Aufnehmen</button>
+          <label class="datei">Datei wählen<input id="dateiStimme" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav"></label>
+          <span id="aufnahmeZeit" class="zeit"></span>
+        </div>
+      </div>
+      <div id="bereichKi" hidden>
+        <div class="reihe">
+          <select id="kiStimme" class="klein"><option value="de_DE-thorsten-medium">Thorsten (männlich) – empfohlen, frei nutzbar</option></select>
+        </div>
+        <div class="reihe">
+          <button id="btnKi" class="aufnahme">✨ Stimme erzeugen</button>
+        </div>
+        <div class="balken"><div id="kiBalken"></div></div>
+        <p class="klein-text">Kostenlos, läuft in deinem Browser. Beim ersten Mal wird die Stimme einmalig geladen (ca. 60 MB – am besten im WLAN), danach geht es schneller. Beim Hochladen das KI-Label setzen.</p>
       </div>
       <div id="stimmeInfo" class="info"></div>
       <audio id="stimmePlayer" controls hidden></audio>

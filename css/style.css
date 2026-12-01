@@ -107,3 +107,9 @@ button, .datei, a.gross { -webkit-tap-highlight-color: transparent; touch-action
   .kopierfeld { flex-direction: column; }
   .kopierfeld button { width: 100%; }
 }
+
+.tabs { display: flex; gap: 6px; background: #0f1016; padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+.tab { flex: 1; background: transparent; color: var(--grau); }
+.tab.aktiv { background: #2a2e3c; color: var(--text); }
+#kiBalken { height: 100%; width: 0; background: var(--gruen); transition: width .2s; }
+#kiStimme { width: 100%; }

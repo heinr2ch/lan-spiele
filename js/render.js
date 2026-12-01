@@ -137,10 +137,13 @@ export function geschaetzteDauer(szenen) {
   return szenen.reduce((s, x) => s + (x.sprechtext ? gewicht(x.sprechtext) : 0), 0) / 15;
 }
 
-export function zeitplan(szenen, gesamt, puffer = 0.6) {
+// feste = genaue Dauer je Szene (z. B. von der KI-Stimme), sonst wird geschätzt
+export function zeitplan(szenen, gesamt, puffer = 0.6, feste = null) {
   const gew = szenen.map((s) => (s.sprechtext ? gewicht(s.sprechtext) : 0));
   const summe = gew.reduce((a, b) => a + b, 0) || 1;
-  let dauern = gew.map((g) => (g ? Math.max((gesamt * g) / summe, 1.2) : 0));
+  let dauern = feste && feste.length === szenen.length
+    ? feste.slice()
+    : gew.map((g) => (g ? Math.max((gesamt * g) / summe, 1.2) : 0));
   const faktor = gesamt / (dauern.reduce((a, b) => a + b, 0) || 1);
   dauern = dauern.map((d) => d * faktor);
   const plan = [];

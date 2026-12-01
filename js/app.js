@@ -1,5 +1,6 @@
 import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN } from "./render.js";
 import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -11,6 +12,7 @@ const zustand = {
   musik: null,       // AudioBuffer
   musikName: "",
   vorschauZeit: 0, spielt: false,
+  festeDauern: null, // genaue Szenen-Dauern bei KI-Stimme
 };
 
 // ------------------------------------------------------------ Geräte-Hilfen
@@ -95,9 +97,18 @@ function skriptAktualisieren() {
   planBerechnen();
 }
 
+function festePassend() {
+  const f = zustand.festeDauern;
+  if (!f || !zustand.stimme) return null;
+  const sprech = zustand.szenen.map((s) => s.sprechtext);
+  if (f.texte.join("|") !== sprech.filter(Boolean).join("|")) return null; // Skript wurde geändert
+  let k = 0;
+  return sprech.map((t) => (t ? f.dauern[k++] : 0));
+}
+
 function planBerechnen() {
   const gesamt = zustand.stimme ? zustand.stimme.duration : Math.max(geschaetzteDauer(zustand.szenen), 1);
-  const { plan, laenge } = zeitplan(zustand.szenen, gesamt);
+  const { plan, laenge } = zeitplan(zustand.szenen, gesamt, 0.6, festePassend());
   zustand.plan = plan;
   zustand.laenge = laenge;
   $("vorschauInfo").textContent = zustand.stimme
@@ -178,7 +189,8 @@ function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
 }
 
 // ------------------------------------------------------------------- Stimme
-async function stimmeSetzen(blob, quelle) {
+async function stimmeSetzen(blob, quelle, feste = null) {
+  zustand.festeDauern = feste;
   const info = $("stimmeInfo");
   info.className = "info";
   info.textContent = "Ton wird aufbereitet …";
@@ -195,6 +207,7 @@ async function stimmeSetzen(blob, quelle) {
     zustand.vorschauZeit = 0;
     planBerechnen();
   } catch (e) {
+    zustand.festeDauern = null;
     info.textContent = "Konnte die Aufnahme nicht lesen: " + e.message;
     info.className = "info fehler";
   }
@@ -231,6 +244,54 @@ async function aufnahmeKnopf() {
     $("vorlesen").classList.remove("aufnahme-modus");
     wachHalten(false);
     await stimmeSetzen(blob, "Aufnahme");
+  }
+}
+
+// ---------------------------------------------------------------- KI-Stimme
+function tabWaehlen(ki) {
+  $("tabKi").classList.toggle("aktiv", ki);
+  $("tabSelbst").classList.toggle("aktiv", !ki);
+  $("bereichKi").hidden = !ki;
+  $("bereichSelbst").hidden = ki;
+  if (ki && !tabWaehlen.geladen) {
+    tabWaehlen.geladen = true;
+    stimmenListe().then((liste) => {
+      const sel = $("kiStimme");
+      sel.innerHTML = "";
+      for (const v of liste) sel.add(new Option(v.name, v.id, false, v.id === EMPFOHLEN));
+    }).catch(() => { /* Standardstimme bleibt */ });
+  }
+}
+
+async function kiErzeugen() {
+  const texte = zustand.szenen.map((s) => s.sprechtext).filter(Boolean);
+  const info = $("stimmeInfo");
+  if (!texte.length) { info.textContent = "Erst ein Skript einfügen."; info.className = "info fehler"; return; }
+  const knopf = $("btnKi");
+  knopf.disabled = true;
+  vorschauStop();
+  wachHalten(true);
+  info.className = "info";
+  info.textContent = "KI-Stimme wird vorbereitet …";
+  try {
+    const wavs = await erzeugen(texte, $("kiStimme").value, ({ art, wert }) => {
+      $("kiBalken").style.width = `${Math.round(wert * 100)}%`;
+      info.textContent = art === "download"
+        ? `Stimme wird geladen (nur beim ersten Mal): ${Math.round(wert * 100)} %`
+        : `Spricht … ${Math.round(wert * 100)} %`;
+    });
+    const buffers = [];
+    for (const w of wavs) buffers.push(await dekodieren(w));
+    const { blob, dauern } = zusammenfuegen(buffers);
+    await stimmeSetzen(blob, "KI-Stimme", { texte, dauern });
+  } catch (e) {
+    info.textContent = "KI-Stimme ging nicht: " + (e && e.message ? e.message : e) +
+      " – Internetverbindung prüfen oder Chrome/Safari aktualisieren.";
+    info.className = "info fehler";
+  } finally {
+    knopf.disabled = false;
+    knopf.textContent = "✨ Neu erzeugen";
+    wachHalten(false);
   }
 }
 
@@ -381,6 +442,9 @@ async function start() {
   });
   $("btnPrompt").addEventListener("click", promptKopieren);
   $("btnAufnahme").addEventListener("click", aufnahmeKnopf);
+  $("tabSelbst").addEventListener("click", () => tabWaehlen(false));
+  $("tabKi").addEventListener("click", () => tabWaehlen(true));
+  $("btnKi").addEventListener("click", kiErzeugen);
   $("dateiStimme").addEventListener("change", (e) => e.target.files[0] && stimmeSetzen(e.target.files[0], e.target.files[0].name));
   $("dateiMusik").addEventListener("change", async (e) => {
     const f = e.target.files[0];
