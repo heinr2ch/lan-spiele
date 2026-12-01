@@ -11,8 +11,20 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Masche erkannt – Video-Maker</title>
+<script>
+// Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
+(function () {
+  var V = "musik1";
+  fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.v && j.v !== V) {
+      var u = new URL(location.href);
+      if (u.searchParams.get("v") !== j.v) { u.searchParams.set("v", j.v); location.replace(u.toString()); }
+    }
+  }).catch(function () {});
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=anim1">
+<link rel="stylesheet" href="css/style.css?v=musik1">
 </head>
 <body>
 <header>
@@ -96,14 +108,25 @@
         <input id="sfxLaut" type="range" min="0" max="1" step="0.05" value="0.6">
       </div>
       <div class="reihe">
-        <label class="datei">Musik wählen<input id="dateiMusik" type="file" accept="audio/*"></label>
+        <select id="musikWahl" class="klein">
+          <option value="">Keine Musik</option>
+          <option value="spannung" selected>Spannung (düster, pulsierend)</option>
+          <option value="detektiv">Detektiv (geheimnisvoll, tickend)</option>
+          <option value="ruhig">Ruhig (sanfte Flächen)</option>
+          <option value="treibend">Treibend (Beat, energisch)</option>
+          <option value="datei">Eigene Datei …</option>
+        </select>
+        <button id="btnMusikProbe" class="klein">▶ Reinhören</button>
+      </div>
+      <div class="reihe" id="musikDateiReihe" hidden>
+        <label class="datei">Musikdatei wählen<input id="dateiMusik" type="file" accept="audio/*"></label>
         <span id="musikName" class="info"></span>
       </div>
       <div class="reihe">
         <label for="musikLaut">Musik</label>
         <input id="musikLaut" type="range" min="0" max="0.4" step="0.01" value="0.1">
       </div>
-      <p class="klein-text">Kostenlose Musik: YouTube Studio → Audio-Mediathek (Titel ohne Pflicht-Namensnennung).</p>
+      <p class="klein-text">Die Musikstücke werden von der Seite selbst erzeugt – frei nutzbar, auch mit Einnahmen. Eigene Musik z. B. aus der YouTube Audio-Mediathek.</p>
     </div>
 
     <!-- Schritt 4 -->
@@ -138,7 +161,7 @@
   </section>
 </main>
 
-<footer>Schrift: Inter (SIL Open Font License) · Masche erkannt Video-Maker · Version 2026-12-01c</footer>
-<script type="module" src="js/app.js?v=anim1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Masche erkannt Video-Maker · Version musik1</footer>
+<script type="module" src="js/app.js?v=musik1"></script>
 </body>
 </html>

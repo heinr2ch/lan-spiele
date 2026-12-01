@@ -1,7 +1,8 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=anim1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=anim1";
-import { effekteRendern } from "./sfx.js?v=anim1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=anim1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=musik1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=musik1";
+import { effekteRendern } from "./sfx.js?v=musik1";
+import { musikRendern } from "./musik.js?v=musik1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=musik1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -15,6 +16,7 @@ const zustand = {
   vorschauZeit: 0, spielt: false,
   festeDauern: null, // genaue Szenen-Dauern bei KI-Stimme
   sfx: null, sfxSchluessel: "",
+  musikDatei: null, musikSchluessel: "",
 };
 
 // ------------------------------------------------------------ Geräte-Hilfen
@@ -148,7 +150,9 @@ function vorschauStart() {
   const ac = neuerAudioContext();
   vorschauAudio = { ctx: ac };
   let uhr = () => ab;
-  effekteVorbereiten().catch(() => (zustand.sfx = null)).then(() => {
+  $("vorschauInfo").textContent = "Ton wird vorbereitet …";
+  tonVorbereiten().then(() => {
+    $("vorschauInfo").textContent = zustand.stimme ? "Vorschau mit deiner Stimme." : "Vorschau mit geschätzter Sprechzeit.";
     if (!zustand.spielt || vorschauAudio?.ctx !== ac) return;
     const t0 = ac.currentTime + 0.05;
     tonAnschliessen(ac, ac.destination, t0, ab);
@@ -174,6 +178,43 @@ async function effekteVorbereiten() {
   zustand.sfxSchluessel = schluessel;
 }
 
+// Gewählte Musik bereitstellen (erzeugt oder eigene Datei)
+async function musikVorbereiten() {
+  const wahl = $("musikWahl").value;
+  if (!wahl) { zustand.musik = null; return; }
+  if (wahl === "datei") { zustand.musik = zustand.musikDatei; return; }
+  const schluessel = wahl;
+  if (schluessel === zustand.musikSchluessel && zustand.musik) return;
+  zustand.musik = await musikRendern(wahl, RATE);
+  zustand.musikSchluessel = schluessel;
+}
+
+async function tonVorbereiten() {
+  await Promise.all([
+    effekteVorbereiten().catch(() => (zustand.sfx = null)),
+    musikVorbereiten().catch(() => (zustand.musik = null)),
+  ]);
+}
+
+let probe = null;
+async function musikProbe() {
+  const knopf = $("btnMusikProbe");
+  if (probe) { try { probe.close(); } catch (e) { /* egal */ } probe = null; knopf.textContent = "▶ Reinhören"; return; }
+  const ac = neuerAudioContext();
+  probe = ac;
+  knopf.textContent = "■ Stopp";
+  await musikVorbereiten();
+  if (probe !== ac || !zustand.musik) { knopf.textContent = "▶ Reinhören"; probe = null; return; }
+  const q = ac.createBufferSource(); q.buffer = zustand.musik;
+  q.loop = true;
+  if (zustand.musik.loopEnd) { q.loopStart = zustand.musik.loopStart; q.loopEnd = zustand.musik.loopEnd; }
+  const g = ac.createGain(); g.gain.value = Math.max(0.15, parseFloat($("musikLaut").value) * 2.5);
+  q.connect(g).connect(ac.destination);
+  q.start(ac.currentTime + 0.05, 0);
+  q.stop(ac.currentTime + 10);
+  q.onended = () => { if (probe === ac) { probe = null; knopf.textContent = "▶ Reinhören"; ac.close(); } };
+}
+
 // Stimme + Musik an ein Ziel anschließen (für Vorschau und Export)
 function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
   if (zustand.stimme) {
@@ -195,6 +236,12 @@ function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
     const m = ac.createBufferSource();
     m.buffer = zustand.musik;
     m.loop = true;
+    let versatz = ab % zustand.musik.duration;
+    if (zustand.musik.loopEnd) {
+      m.loopStart = zustand.musik.loopStart; m.loopEnd = zustand.musik.loopEnd;
+      const ls = m.loopStart, le = m.loopEnd;
+      versatz = ab < ls ? ab : ls + ((ab - ls) % (le - ls));
+    }
     const g = ac.createGain();
     const laut = parseFloat($("musikLaut").value);
     g.gain.setValueAtTime(0, startZeit);
@@ -202,7 +249,7 @@ function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
     g.gain.setValueAtTime(laut, Math.max(startZeit + 1, ende - 1));
     g.gain.linearRampToValueAtTime(0, ende);
     m.connect(g).connect(ziel);
-    m.start(startZeit, ab % zustand.musik.duration);
+    m.start(startZeit, versatz);
     m.stop(ende + 0.1);
   }
   return { ende };
@@ -362,7 +409,7 @@ async function exportieren() {
   document.addEventListener("visibilitychange", sichtbarkeit);
 
   const ac = neuerAudioContext();
-  try { await effekteVorbereiten(); } catch (e) { zustand.sfx = null; }
+  await tonVorbereiten();
   const ziel = ac.createMediaStreamDestination();
   const bildStrom = leinwand.captureStream(30);
   const strom = new MediaStream([...bildStrom.getVideoTracks(), ...ziel.stream.getAudioTracks()]);
@@ -480,7 +527,8 @@ async function start() {
     const f = e.target.files[0];
     if (!f) return;
     try {
-      zustand.musik = await dekodieren(f);
+      zustand.musikDatei = await dekodieren(f);
+      $("musikWahl").value = "datei";
       $("musikName").textContent = f.name;
       $("musikName").className = "info ok";
     } catch (err) {
@@ -488,6 +536,15 @@ async function start() {
       $("musikName").className = "info fehler";
     }
   });
+  try { const m = localStorage.getItem("masche-erkannt-musik"); if (m !== null) $("musikWahl").value = m; } catch (e) { /* egal */ }
+  const musikAnzeige = () => { $("musikDateiReihe").hidden = $("musikWahl").value !== "datei"; };
+  musikAnzeige();
+  $("musikWahl").addEventListener("change", () => {
+    musikAnzeige();
+    zustand.musikSchluessel = "";
+    try { localStorage.setItem("masche-erkannt-musik", $("musikWahl").value); } catch (e) { /* egal */ }
+  });
+  $("btnMusikProbe").addEventListener("click", musikProbe);
   $("animAn").addEventListener("change", () => zeichnen(zustand.vorschauZeit));
   $("btnPlay").addEventListener("click", () => (zustand.spielt ? vorschauStop() : vorschauStart()));
   $("zeitleiste").addEventListener("input", (e) => { vorschauStop(); zeichnen((e.target.value / 1000) * zustand.laenge); });
