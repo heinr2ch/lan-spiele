@@ -9,7 +9,8 @@ const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
 export const EINSTELLUNGEN = {
   kanalname: "MASCHE ERKANNT",
   schlusszeile: "Schick das jemandem, der es wissen muss.",
-  hashtags: "#betrug #abzocke #maschenerkannt #verbraucherschutz #betrugsmasche #shorts",
+  hashtags: "#betrug #abzocke #mascheerkannt #verbraucherschutz #betrugsmasche #shorts",
+  stempel: true,
 };
 
 // Ältere Safari-Versionen kennen roundRect noch nicht
@@ -536,37 +537,66 @@ function zeichneListe(ctx, s, f, dauer, art) {
   });
 }
 
+// Das Markenzeichen: roter Stempel „MASCHE ERKANNT“
+export function stempel(ctx, cx, cy, alter, groesse = 1) {
+  if (alter < 0) return;
+  const e = klemmen(alter / 0.16);
+  const sk = groesse * (1 + 1.3 * Math.pow(1 - e, 2));      // von groß auf Normalgröße „aufschlagen“
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.17);
+  ctx.scale(sk, sk);
+  ctx.globalAlpha *= klemmen(alter / 0.08) * 0.95;
+  const w = 640, h = 300;
+  // leichter Schatten, damit der Stempel auf jedem Hintergrund lesbar ist
+  ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 30;
+  rr(ctx, -w / 2, -h / 2, w / 2, h / 2, 28, "rgba(20,8,10,0.55)");
+  ctx.shadowBlur = 0;
+  rr(ctx, -w / 2, -h / 2, w / 2, h / 2, 28, null, ROT, 14);
+  rr(ctx, -w / 2 + 20, -h / 2 + 20, w / 2 - 20, h / 2 - 20, 16, null, ROT, 5);
+  font(ctx, "Black", 112);
+  ctx.textBaseline = "top";
+  textMitte(ctx, "MASCHE", -128, ROT, 0);
+  textMitte(ctx, "ERKANNT", -6, ROT, 0);
+  ctx.restore();
+}
+
+// Wann knallt der Stempel auf die (letzte) Betrugs-Szene? null = gar nicht
+export function stempelZeit(p) {
+  const s = p.szene;
+  if (!["sms", "chat", "anruf", "mail"].includes(s.typ) || p.dauer < 2.2) return null;
+  let a;
+  if (s.typ === "anruf") {
+    const m = s.zeilen.length - 1;
+    a = m > 0 ? auftauchen(m - 1, m, 0.25, 0.75) : 0.3;
+  } else if (s.typ === "mail") a = 0.5;
+  else a = auftauchen(Math.max(0, s.zeilen.length - 1), Math.max(1, s.zeilen.length));
+  const nachLetztem = p.start + a * p.dauer + 0.9;
+  return Math.min(Math.max(nachLetztem, p.start + p.dauer - 1.6), p.start + p.dauer - 0.6);
+}
+
+function letzteBetrugsSzene(plan) {
+  for (let i = plan.length - 1; i >= 0; i--) if (stempelZeit(plan[i]) !== null) return plan[i];
+  return null;
+}
+
 function zeichneSchluss(ctx, s, f, dauer) {
   const lokal = f * dauer;
-  let y = 560;
-  const rein = easeBack(lokal / 0.5);
+  // Haken oben
+  const rein = easeBack(lokal / 0.4);
   ctx.save();
-  ctx.translate(B / 2, y - 170); ctx.scale(rein, rein); ctx.translate(-B / 2, -(y - 170));
-  kreis(ctx, B / 2, y - 170, 90, GRUEN);
-  // Haken wird gezeichnet
-  const p = klemmen((lokal - 0.25) / 0.35);
-  const r = 90, x = B / 2 - 90, yy = y - 260;
-  const punkte = [[x + r * 0.55, yy + r * 1.05], [x + r * 0.9, yy + r * 1.4], [x + r * 1.5, yy + r * 0.65]];
-  ctx.beginPath();
-  ctx.moveTo(...punkte[0]);
-  if (p < 0.4) ctx.lineTo(punkte[0][0] + (punkte[1][0] - punkte[0][0]) * p / 0.4, punkte[0][1] + (punkte[1][1] - punkte[0][1]) * p / 0.4);
-  else { ctx.lineTo(...punkte[1]); const q = (p - 0.4) / 0.6; ctx.lineTo(punkte[1][0] + (punkte[2][0] - punkte[1][0]) * q, punkte[1][1] + (punkte[2][1] - punkte[1][1]) * q); }
-  ctx.strokeStyle = WEISS; ctx.lineWidth = 22; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  if (p > 0) ctx.stroke();
+  ctx.translate(B / 2, 430); ctx.scale(rein, rein); ctx.translate(-B / 2, -430);
+  haken(ctx, B / 2 - 70, 360, 70);
   ctx.restore();
-  ["MASCHE", "ERKANNT."].forEach((z, i) => {
-    const alter = lokal - 0.35 - i * 0.15;
-    const yy = y;
-    if (alter > 0) einblenden(ctx, alter, B / 2, yy + 60, () => { font(ctx, "Black", 120); textMitte(ctx, z, yy, WEISS); });
-    y += 140;
-  });
-  const strich = easeOut((lokal - 0.8) / 0.4);
-  ctx.fillStyle = ROT; ctx.fillRect(B / 2 - 140 * strich, y + 30, 280 * strich, 12);
-  y += 110;
+  // Stempel als Markenzeichen
+  stempel(ctx, B / 2, 760, lokal - 0.3, 1.25);
+  let y = 1040;
   ctx.save();
-  ctx.globalAlpha = klemmen((lokal - 1) / 0.5);
+  ctx.globalAlpha *= klemmen((lokal - 0.9) / 0.5);
   font(ctx, "Bold", 52);
   for (const z of umbrechen(ctx, EINSTELLUNGEN.schlusszeile, B - 200)) { textMitte(ctx, z, y, HELLGRAU); y += zh(52, 1.2); }
+  font(ctx, "Bold", 40);
+  textMitte(ctx, "#mascheerkannt", y + 40, ROT);
   ctx.restore();
 }
 
@@ -615,7 +645,16 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
   const f = klemmen(lokal / abschnitt.dauer);
   const dauer = abschnitt.dauer;
   const zeichner = ZEICHNER[s.typ] || zeichneInfo;
+  // Stempel auf der letzten Betrugs-Szene
+  const stempelP = EINSTELLUNGEN.stempel && animiert ? letzteBetrugsSzene(plan) : null;
+  const stempelT = stempelP === abschnitt ? stempelZeit(abschnitt) : null;
+  const stempelAlter = stempelT !== null ? t - stempelT : -1;
   ctx.save();
+  if (stempelAlter > 0.1 && stempelAlter < 0.45) {
+    // kurzes Wackeln beim Aufschlag
+    const st = (0.45 - stempelAlter) * 26;
+    ctx.translate(Math.sin(stempelAlter * 90) * st, Math.cos(stempelAlter * 70) * st);
+  }
   if (animiert) {
     // Szenenwechsel: von unten hereingleiten und einblenden
     const e = easeOut(lokal / 0.35);
@@ -631,6 +670,7 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
     zeichner(ctx, s, 1, 1000);
   }
   ctx.restore();
+  if (stempelAlter >= 0) stempel(ctx, B / 2, 760, stempelAlter);
   if (!["hook", "schluss", "info"].includes(s.typ)) {
     const teil = abschnitt.teile.find((x) => t < x.start + x.dauer) || abschnitt.teile[abschnitt.teile.length - 1];
     if (teil) untertitel(ctx, teil.text, animiert ? t - teil.start : 1);
@@ -663,8 +703,10 @@ export function soundEreignisse(plan) {
       case "warnung": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "falsch" })); break;
       case "tipp": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: "richtig" })); break;
       case "info": liste.push({ t: t0 + 0.1, art: "pling" }); break;
-      case "schluss": liste.push({ t: t0 + 0.25, art: "erfolg" }); break;
+      case "schluss": liste.push({ t: t0 + 0.3, art: "stempel" }, { t: t0 + 0.42, art: "erkennung" }); break;
     }
   });
+  const letzte = EINSTELLUNGEN.stempel ? letzteBetrugsSzene(plan) : null;
+  if (letzte) liste.push({ t: stempelZeit(letzte), art: "stempel" });
   return liste;
 }

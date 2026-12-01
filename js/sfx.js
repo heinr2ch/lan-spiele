@@ -62,6 +62,21 @@ const EFFEKTE = {
   falsch: (ac, z, t) => { ton(ac, z, t, { freq: 220, dauer: 0.16, laut: 0.22, typ: "square" }); ton(ac, z, t, { freq: 110, dauer: 0.2, laut: 0.25 }); },
   richtig: (ac, z, t) => { ton(ac, z, t, { freq: 880, dauer: 0.12, laut: 0.2 }); ton(ac, z, t + 0.08, { freq: 1318, dauer: 0.25, laut: 0.2 }); },
   pling: (ac, z, t) => ton(ac, z, t, { freq: 1568, dauer: 0.4, laut: 0.15 }),
+  stempel: (ac, z, t) => {
+    ton(ac, z, t + 0.1, { freq: 160, freqEnde: 40, dauer: 0.35, laut: 0.7 });
+    rauschen(ac, z, t + 0.1, { dauer: 0.12, von: 2500, bis: 400, laut: 0.35, q: 0.6 });
+  },
+  // Erkennungston „Mas-che er-kannt“: drei kurze Töne und ein heller Akkord
+  erkennung: (ac, z, t) => {
+    const glocke = (f, x, d, l) => {
+      ton(ac, z, x, { freq: f, dauer: d, laut: l, typ: "triangle" });
+      ton(ac, z, x, { freq: f * 2, dauer: d * 0.6, laut: l * 0.35 });
+    };
+    glocke(659, t, 0.18, 0.2);          // E5  „Mas-“
+    glocke(784, t + 0.13, 0.18, 0.2);   // G5  „-che“
+    glocke(988, t + 0.26, 0.2, 0.2);    // H5  „er-“
+    [1319, 1047, 784].forEach((f) => glocke(f, t + 0.42, 0.9, 0.14)); // E6+C6+G5 „-kannt“
+  },
   erfolg: (ac, z, t) => [523, 659, 784, 1046].forEach((f, i) => ton(ac, z, t + i * 0.09, { freq: f, dauer: 0.45, laut: 0.16, typ: "triangle" })),
 };
 

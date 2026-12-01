@@ -7,7 +7,7 @@
 
 TITEL: Titel für YouTube und TikTok
 BESCHREIBUNG: Kurzer Beschreibungstext. Quelle: Verbraucherzentrale.
-HASHTAGS: #betrug #abzocke #maschenerkannt #shorts
+HASHTAGS: #betrug #abzocke #mascheerkannt #shorts
 
 # Großer Text zum Einstieg (der Bildtext wird auch gesprochen, wenn kein SPRICH da ist)
 [hook]

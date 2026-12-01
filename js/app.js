@@ -1,8 +1,8 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=emoji1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=emoji1";
-import { effekteRendern } from "./sfx.js?v=emoji1";
-import { musikRendern } from "./musik.js?v=emoji1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=emoji1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse } from "./render.js?v=marke1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=marke1";
+import { effekteRendern } from "./sfx.js?v=marke1";
+import { musikRendern } from "./musik.js?v=marke1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=marke1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -465,7 +465,9 @@ async function exportieren() {
   knopf.textContent = "Nochmal erstellen";
 
   $("upTitel").value = zustand.meta.TITEL || "";
-  $("upText").value = [zustand.meta.BESCHREIBUNG, zustand.meta.HASHTAGS || EINSTELLUNGEN.hashtags].filter(Boolean).join("\n\n");
+  let tags = (zustand.meta.HASHTAGS || EINSTELLUNGEN.hashtags).replace(/#maschenerkannt/gi, "#mascheerkannt");
+  if (!/#mascheerkannt/i.test(tags)) tags = "#mascheerkannt " + tags;   // Marken-Hashtag immer dabei
+  $("upText").value = [zustand.meta.BESCHREIBUNG, tags].filter(Boolean).join("\n\n");
   $("hochladen").hidden = false;
 }
 
@@ -480,6 +482,7 @@ Regeln:
 - Pro Skript ca. 150–170 Wörter Vorlesetext (über 1 Minute)
 - Aufbau: Hook, Masche zeigen (sms/chat/anruf/mail), Warnzeichen, Tipps, Schluss
 - Nur erfundene Namen, Nummern und Links, keine echten Firmenlogos
+- Hashtags immer mit #mascheerkannt
 - Jedes Skript in einen eigenen Codeblock
 
 Format-Vorlage:
@@ -546,6 +549,11 @@ async function start() {
   });
   $("btnMusikProbe").addEventListener("click", musikProbe);
   $("animAn").addEventListener("change", () => zeichnen(zustand.vorschauZeit));
+  $("stempelAn").addEventListener("change", () => {
+    EINSTELLUNGEN.stempel = $("stempelAn").checked;
+    zustand.sfxSchluessel = "";
+    zeichnen(zustand.vorschauZeit);
+  });
   $("btnPlay").addEventListener("click", () => (zustand.spielt ? vorschauStop() : vorschauStart()));
   $("zeitleiste").addEventListener("input", (e) => { vorschauStop(); zeichnen((e.target.value / 1000) * zustand.laenge); });
   $("btnExport").addEventListener("click", exportieren);
