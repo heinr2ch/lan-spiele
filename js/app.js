@@ -1,13 +1,13 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=proj1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=proj1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=proj1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=proj1";
-import { musikRendern } from "./musik.js?v=proj1";
-import { Studio } from "./studio.js?v=proj1";
-import * as P from "./projekte.js?v=proj1";
-import * as S from "./sync.js?v=proj1";
-import { uploadTexte } from "./texte.js?v=proj1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=proj1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=proj2";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=proj2";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=proj2";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=proj2";
+import { musikRendern } from "./musik.js?v=proj2";
+import { Studio } from "./studio.js?v=proj2";
+import * as P from "./projekte.js?v=proj2";
+import * as S from "./sync.js?v=proj2";
+import { uploadTexte } from "./texte.js?v=proj2";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=proj2";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -73,7 +73,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=proj1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=proj2`);
   return r.text();
 }
 

@@ -65,7 +65,7 @@ export const projektRohSpeichern = (p) => anfrage("projekte", "readwrite", (s) =
 function geloeschtMerken(art, id) {
   try {
     const l = JSON.parse(localStorage.getItem("videomaker-geloescht") || "[]");
-    l.push({ art, id });
+    l.push({ art, id, zeit: Date.now() });
     localStorage.setItem("videomaker-geloescht", JSON.stringify(l));
   } catch (e) { /* egal */ }
 }

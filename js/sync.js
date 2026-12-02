@@ -8,7 +8,7 @@
 //              videos/<id>.json     Video-Infos (Datei nur als Verweis)
 //              daten/<sha>          Aufnahmen, Musik, Videos (Inhalt = Git-Blob)
 
-import * as P from "./projekte.js?v=proj1";
+import * as P from "./projekte.js?v=proj2";
 
 const API = "https://api.github.com";
 const SEITEN_REPO = "heinr2ch/lan-spiele";
@@ -70,6 +70,7 @@ export function abmelden() {
 
 async function gh(pfad, opt = {}, token = konto?.token) {
   const r = await fetch(pfad.startsWith("http") ? pfad : API + pfad, {
+    cache: "no-store",   // sonst liefert der Browser bis zu 60 s alte Stände → Abgleich klemmt
     ...opt,
     headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opt.headers || {}) },
   });
@@ -215,6 +216,7 @@ async function syncLauf(melden) {
   let geloescht = [];
   try { geloescht = JSON.parse(localStorage.getItem("videomaker-geloescht") || "[]"); } catch (e) { geloescht = []; }
   const geloeschtSet = new Set(geloescht.map((g) => g.art + ":" + g.id));
+  const erledigt = new Set();   // Löschungen, die in diesem Lauf wirklich durchgeführt wurden
 
   const aenderungen = [];        // Einträge für den neuen Git-Baum
   const neuerStand = {};
@@ -236,7 +238,7 @@ async function syncLauf(melden) {
     if (!L) {
       if (!rs) continue;
       if (geloeschtSet.has("projekt:" + id) || (alt && alt.sha === rs)) {
-        aenderungen.push({ path: pfad, mode: "100644", type: "blob", sha: null }); ergebnis.geloescht++; continue;
+        aenderungen.push({ path: pfad, mode: "100644", type: "blob", sha: null }); ergebnis.geloescht++; erledigt.add("projekt:" + id); continue;
       }
       const text = await remoteText(pfad);
       const p = await textZuProjekt(text, new Map());
@@ -283,7 +285,7 @@ async function syncLauf(melden) {
     const rs = entfernt.get(pfad);
     const alt = stand[pfad];
     if (!L && rs) {
-      if (geloeschtSet.has("video:" + id) || (alt && alt.sha === rs)) { aenderungen.push({ path: pfad, mode: "100644", type: "blob", sha: null }); ergebnis.geloescht++; continue; }
+      if (geloeschtSet.has("video:" + id) || (alt && alt.sha === rs)) { aenderungen.push({ path: pfad, mode: "100644", type: "blob", sha: null }); ergebnis.geloescht++; erledigt.add("video:" + id); continue; }
       const j = JSON.parse(await remoteText(pfad));
       const { blobSha, ...rest } = j;
       await P.videoSpeichern({ ...rest, blob: null, wolke: blobSha });
@@ -338,7 +340,11 @@ async function syncLauf(melden) {
 
   try {
     localStorage.setItem("videomaker-sync-stand", JSON.stringify(neuerStand));
-    localStorage.setItem("videomaker-geloescht", "[]");
+    // Löschungen behalten, bis sie wirklich in der Cloud angekommen sind (max. 30 Tage)
+    let jetzt = [];
+    try { jetzt = JSON.parse(localStorage.getItem("videomaker-geloescht") || "[]"); } catch (e) { jetzt = []; }
+    const rest = jetzt.filter((g) => !erledigt.has(g.art + ":" + g.id) && (Date.now() - (g.zeit || Date.now())) < 30 * 86400000);
+    localStorage.setItem("videomaker-geloescht", JSON.stringify(rest));
     localStorage.setItem("videomaker-sync-zeit", String(Date.now()));
   } catch (e) { /* egal */ }
   blobAusCache.clear();
