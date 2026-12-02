@@ -198,3 +198,19 @@ button, .datei, a.gross { -webkit-tap-highlight-color: transparent; touch-action
   .projekt-zeile, .video-zeile { flex-wrap: wrap; }
   .zeile-knoepfe { width: 100%; justify-content: flex-start; }
 }
+
+/* ---------------------------------------------------------------- Stimmfilter */
+.filter-box { margin-top: 14px; background: #0f1016; border: 1px solid var(--rand); border-radius: 12px; padding: 14px; }
+.filter-kopf { font-weight: 700; margin-bottom: 10px; }
+.filter-kopf span { font-weight: 400; font-size: 12px; color: var(--grau); margin-left: 6px; }
+.filter-vorlagen { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.filter-vorlagen button.aktiv { background: var(--rot); color: #fff; }
+.filter-regler { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+@media (max-width: 960px) { .filter-regler { grid-template-columns: 1fr; } }
+.regler { display: block; }
+.regler-name { font-size: 13px; font-weight: 600; }
+.regler-zeile { display: flex; align-items: center; gap: 8px; }
+.regler-zeile input { flex: 1; }
+.regler-zeile small { font-size: 11px; color: var(--grau); width: 62px; }
+.regler-zeile small:last-child { text-align: right; }
+.filter-vergleich { margin-top: 10px; }

@@ -1,11 +1,11 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=laenge1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=laenge1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=laenge1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=laenge1";
-import { musikRendern } from "./musik.js?v=laenge1";
-import { Studio } from "./studio.js?v=laenge1";
-import * as P from "./projekte.js?v=laenge1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=laenge1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=filter1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=filter1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=filter1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=filter1";
+import { musikRendern } from "./musik.js?v=filter1";
+import { Studio } from "./studio.js?v=filter1";
+import * as P from "./projekte.js?v=filter1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=filter1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -71,7 +71,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=laenge1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=filter1`);
   return r.text();
 }
 
@@ -541,6 +541,7 @@ function einstellungenHolen() {
   return {
     anim: $("animAn").checked, sfx: $("sfxAn").checked, stempel: $("stempelAn").checked, cta: $("ctaAn").checked,
     sfxLaut: $("sfxLaut").value, musikLaut: $("musikLaut").value, kiStimme: $("kiStimme").value,
+    stimmfilter: studio ? studio.filterHolen() : undefined,
   };
 }
 
@@ -551,6 +552,7 @@ function einstellungenSetzen(e) {
   EINSTELLUNGEN.stempelAn = $("stempelAn").checked; EINSTELLUNGEN.cta = $("ctaAn").checked;
   if (e.sfxLaut) $("sfxLaut").value = e.sfxLaut;
   if (e.musikLaut) $("musikLaut").value = e.musikLaut;
+  if (studio) studio.filterSetzen(e.stimmfilter);
   if (e.kiStimme) {
     const sel = $("kiStimme");
     if (![...sel.options].some((o) => o.value === e.kiStimme)) sel.add(new Option(e.kiStimme, e.kiStimme));

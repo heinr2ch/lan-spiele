@@ -1,8 +1,16 @@
 // Voice-Studio: Skript in Teile zerlegen, jeden Teil einzeln aufnehmen,
 // Live-Spektrum + Pegel, Countdown, Probehören, Wellenform. Läuft komplett im Browser.
 
-import { dekodieren, zuschneiden, RATE } from "./audio.js?v=laenge1";
-import { zusammenfuegen } from "./tts.js?v=laenge1";
+import { dekodieren, zuschneiden, RATE, stimmeFiltern, FILTER_VORLAGEN } from "./audio.js?v=filter1";
+import { zusammenfuegen, wavKodieren } from "./tts.js?v=filter1";
+
+const REGLER = [
+  ["bass", "Bass", "dünn", "voll"],
+  ["klarheit", "Klarheit", "weich", "präsent"],
+  ["kompressor", "Kompressor", "natürlich", "gleichmäßig"],
+  ["rauschen", "Rauschentferner", "aus", "stark"],
+  ["raum", "Raum", "trocken", "Hall"],
+];
 
 const ART_NAME = {
   hook: "Einstieg", sms: "SMS", chat: "Chat", anruf: "Anruf", mail: "E-Mail",
@@ -25,6 +33,7 @@ export class Studio {
     this.ac = null; this.stream = null; this.analyser = null;
     this.rec = null; this.nimmtAuf = false;
     this.opt = { rausch: true, countdown: true };
+    this.filter = { ...FILTER_VORLAGEN.natuerlich, vorlage: "natuerlich" };
     this.bauen();
   }
 
@@ -58,12 +67,31 @@ export class Studio {
         </div>
         <div class="klein-text tasten-tipp">Tipp: Leertaste = Aufnahme starten/stoppen · Pfeiltasten = Teil wechseln</div>
         <div class="teil-liste"></div>
+        <div class="filter-box">
+          <div class="filter-kopf">🎚 Stimmfilter <span>wirkt nach der Aufnahme auf alle Teile – jederzeit änderbar</span></div>
+          <div class="filter-vorlagen">
+            ${Object.entries(FILTER_VORLAGEN).map(([k, v]) => `<button class="klein" data-vorlage="${k}">${v.name}</button>`).join("")}
+          </div>
+          <div class="filter-regler">
+            ${REGLER.map(([k, n, links, rechts]) => `
+              <label class="regler"><span class="regler-name">${n}</span>
+                <span class="regler-zeile"><small>${links}</small><input type="range" min="0" max="1" step="0.05" data-f="${k}"><small>${rechts}</small></span>
+              </label>`).join("")}
+          </div>
+          <div class="reihe filter-vergleich">
+            <span class="klein-text">Aktueller Teil:</span>
+            <button class="klein" data-a="vorher">▶ Vorher</button>
+            <button class="klein" data-a="nachher">▶ Nachher</button>
+            <span class="filter-status klein-text"></span>
+          </div>
+        </div>
         <div class="studio-fuss">
           <span class="fortschritt"></span>
           <button class="klein" data-a="alles">▶ Alles anhören</button>
         </div>
       </div>`;
     this.$ = (sel) => this.w.querySelector(sel);
+    this.filterAnzeigen();
     this.w.addEventListener("click", (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a;
       const teilNr = e.target.closest("[data-teil]")?.dataset.teil;
@@ -74,8 +102,20 @@ export class Studio {
       if (a === "zurueck") this.waehlen(this.aktiv - 1);
       if (a === "weiter") this.waehlen(this.aktiv + 1);
       if (a === "alles") this.allesAnhoeren();
+      if (a === "vorher") this.vergleich(false);
+      if (a === "nachher") this.vergleich(true);
+      const v = e.target.closest("[data-vorlage]")?.dataset.vorlage;
+      if (v) { this.filter = { ...FILTER_VORLAGEN[v], vorlage: v }; this.filterAnzeigen(); this.filterGeaendert(); }
       if (a === "teil-hoeren") this.abspielen(+e.target.closest("[data-nr]").dataset.nr);
       if (a === "teil-rec") { this.waehlen(+e.target.closest("[data-nr]").dataset.nr); this.recKnopf(); }
+    });
+    this.w.addEventListener("input", (e) => {
+      const k = e.target.dataset.f;
+      if (!k) return;
+      this.filter[k] = parseFloat(e.target.value);
+      this.filter.vorlage = "eigen";
+      this.filterAnzeigen();
+      this.filterGeaendert();
     });
     this.w.addEventListener("change", (e) => {
       if (e.target.dataset.o) { this.opt[e.target.dataset.o] = e.target.checked; if (e.target.dataset.o === "rausch") this.mikroOeffnen(); }
@@ -275,10 +315,57 @@ export class Studio {
     this.uebernehmenWennFertig();
   }
 
-  uebernehmenWennFertig() {
+  async uebernehmenWennFertig() {
     if (!this.teile.length || this.teile.some((t) => !t.take)) return;
-    const { blob, dauern } = zusammenfuegen(this.teile.map((t) => t.take.buffer));
+    const lauf = (this.lauf = (this.lauf || 0) + 1);
+    let { blob, dauern } = zusammenfuegen(this.teile.map((t) => t.take.buffer));
+    try {
+      this.status("Filter werden angewendet …");
+      const roh = await dekodieren(blob);
+      const gefiltert = await stimmeFiltern(roh, this.filter);
+      blob = wavKodieren(gefiltert.getChannelData(0), gefiltert.sampleRate);
+      this.status("✓ Filter angewendet");
+    } catch (e) {
+      this.status("Filter ging nicht – Stimme ohne Filter übernommen");
+    }
+    if (lauf !== this.lauf) return;   // inzwischen neuer Durchlauf gestartet
     this.onFertig(blob, { texte: this.teile.map((t) => t.text), dauern });
+  }
+
+  // ---- Stimmfilter
+  status(t) { const el = this.$(".filter-status"); if (el) el.textContent = t; }
+
+  filterAnzeigen() {
+    if (!this.$(".filter-box")) return;
+    for (const b of this.w.querySelectorAll("[data-vorlage]")) b.classList.toggle("aktiv", b.dataset.vorlage === this.filter.vorlage);
+    for (const r of this.w.querySelectorAll("[data-f]")) r.value = this.filter[r.dataset.f] ?? 0.5;
+  }
+
+  filterGeaendert() {
+    this.onAenderung();
+    clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => this.uebernehmenWennFertig(), 600);
+  }
+
+  filterHolen() { return { ...this.filter }; }
+
+  filterSetzen(f) {
+    this.filter = f && typeof f.bass === "number" ? { ...f } : { ...FILTER_VORLAGEN.natuerlich, vorlage: "natuerlich" };
+    this.filterAnzeigen();
+  }
+
+  async vergleich(mitFilter) {
+    const t = this.teile[this.aktiv];
+    if (!t?.take) { this.status("Erst diesen Teil aufnehmen."); return; }
+    if (!this.ac) this.ac = this.neuerAC();
+    const buffer = mitFilter ? await stimmeFiltern(t.take.buffer, this.filter) : t.take.buffer;
+    this.stopAbspielen();
+    const q = this.ac.createBufferSource();
+    q.buffer = buffer;
+    q.connect(this.ac.destination);
+    q.start();
+    this.spieler = [q];
+    this.status(mitFilter ? "▶ mit Filter" : "▶ ohne Filter");
   }
 
   // ------------------------------------------------------------ Abspielen
