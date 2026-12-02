@@ -214,3 +214,15 @@ button, .datei, a.gross { -webkit-tap-highlight-color: transparent; touch-action
 .regler-zeile small { font-size: 11px; color: var(--grau); width: 62px; }
 .regler-zeile small:last-child { text-align: right; }
 .filter-vergleich { margin-top: 10px; }
+
+/* ---------------------------------------------------------------- Konto / Sync */
+.konto-knopf { white-space: nowrap; }
+.konto-knopf.drin { border-color: var(--gruen, #2ecc71); }
+.konto-inhalt { width: min(460px, 100%); }
+.konto-form { display: grid; gap: 10px; }
+.konto-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--grau); }
+.konto-form input { font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--rand); background: #0f1016; color: var(--text); }
+.konto-form a { color: var(--text); }
+.konto-form ol { padding-left: 18px; margin: 8px 0; font-size: 13px; }
+.konto-form ol li { margin: 4px 0; }
+.video-zeile .wolke { font-size: 11px; color: var(--grau); }

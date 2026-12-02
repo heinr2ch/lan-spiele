@@ -1,11 +1,12 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=filter1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=filter1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=filter1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=filter1";
-import { musikRendern } from "./musik.js?v=filter1";
-import { Studio } from "./studio.js?v=filter1";
-import * as P from "./projekte.js?v=filter1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=filter1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=sync1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=sync1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=sync1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=sync1";
+import { musikRendern } from "./musik.js?v=sync1";
+import { Studio } from "./studio.js?v=sync1";
+import * as P from "./projekte.js?v=sync1";
+import * as S from "./sync.js?v=sync1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=sync1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -71,7 +72,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=filter1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=sync1`);
   return r.text();
 }
 
@@ -489,6 +490,7 @@ async function exportieren() {
         titel: zustand.meta.TITEL || "", blob, typ: blob.type, erstellt: Date.now(), groesse: blob.size, dauer: zustand.laenge,
       });
       $("exportInfo").textContent += " Im Projekt gespeichert.";
+      syncPlanen(3000);
       videosAnzeigen();
       P.projektSpeichern(projektSammeln()).catch(() => {});
     } catch (e) {
@@ -582,6 +584,7 @@ async function jetztSpeichern() {
     await P.projektSpeichern(p);
     zustand.projekt = p;
     status("✓ Gespeichert " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), "ok");
+    syncPlanen(20000);
   } catch (e) {
     status("⚠ Speichern ging nicht", "fehler");
   }
@@ -667,7 +670,7 @@ async function projektFuerKanalOeffnen() {
   const skript = laden() || await textDatei("beispiel");
   const neu = {
     id: P.neueId(), kanal: EINSTELLUNGEN.id, name: "Erstes Projekt", ordner: "", erstellt: Date.now(),
-    skript, musikWahl: EINSTELLUNGEN.musik, einstellungen: null, stimme: null, takes: [],
+    automatisch: skript, skript, musikWahl: EINSTELLUNGEN.musik, einstellungen: null, stimme: null, takes: [],
   };
   try { await P.projektSpeichern(neu); } catch (e) { /* ohne Speicher weiter */ }
   return projektOeffnen(neu);
@@ -685,7 +688,7 @@ async function videosAnzeigen() {
     <div class="video-zeile" data-id="${v.id}">
       <div class="infos">
         <div class="name">${html(v.titel || v.name)}</div>
-        <div class="meta">${datumText(v.erstellt)} · ${Math.round(v.dauer || 0)} s · ${mb(v.groesse)}</div>
+        <div class="meta">${datumText(v.erstellt)} · ${Math.round(v.dauer || 0)} s · ${mb(v.groesse)}${v.blob ? "" : ` · <span class="wolke">☁ in der Cloud</span>`}</div>
       </div>
       <div class="zeile-knoepfe">
         <button data-v="ansehen" title="Ansehen">▶</button>
@@ -699,6 +702,15 @@ async function videosAnzeigen() {
 async function videoAktion(aktion, id) {
   const v = await P.videoLaden(id);
   if (!v) return;
+  if (aktion === "loeschen") { /* braucht die Datei nicht */ }
+  else if (!v.blob) {
+    const knopf = document.querySelector(`.video-zeile[data-id="${id}"] [data-v="${aktion}"]`);
+    if (knopf) knopf.textContent = "…";
+    try { v.blob = await S.videoDateiHolen(v); }
+    catch (e) { alert("Das Video konnte nicht aus der Cloud geladen werden. Bist du online?"); videosAnzeigen(); return; }
+    videosAnzeigen();
+    if (aktion === "teilen") { alert("Video ist jetzt geladen – bitte nochmal auf Teilen tippen."); return; }
+  }
   if (aktion === "ansehen") {
     $("videoTitel").textContent = v.titel || v.name;
     $("videoPlayer").src = URL.createObjectURL(v.blob);
@@ -718,6 +730,112 @@ async function videoAktion(aktion, id) {
     await P.videoLoeschen(id);
     videosAnzeigen();
   }
+}
+
+// ---- Konto & Synchronisierung (GitHub)
+let syncTimer = null;
+
+function kontoAnzeigen() {
+  const k = S.angemeldet();
+  $("btnKonto").textContent = k ? `☁ ${k.name}` : "👤 Anmelden";
+  $("btnKonto").classList.toggle("drin", !!k);
+  $("hinweis").textContent = k ? "Projekte werden mit deinem privaten GitHub-Speicher abgeglichen." : "Läuft komplett in deinem Browser – nichts wird hochgeladen.";
+  $("formAnmelden").hidden = !!k;
+  $("formEinrichten").hidden = true;
+  $("kontoDrin").hidden = !k;
+  $("kontoTitel").textContent = k ? "Konto" : "Anmelden";
+  if (k) $("kontoName").textContent = k.name;
+  syncInfoAnzeigen();
+}
+
+function syncInfoAnzeigen(text) {
+  if (text) { $("syncInfo").textContent = text; return; }
+  const t = S.letzterSync();
+  $("syncInfo").textContent = t ? "Zuletzt abgeglichen: " + new Date(t).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "Noch nicht abgeglichen.";
+}
+
+function syncPlanen(ms) {
+  if (!S.angemeldet()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncJetzt(), ms);
+}
+
+async function syncJetzt(beimStart = false) {
+  if (!S.angemeldet()) return;
+  clearTimeout(syncTimer);
+  const knopf = $("btnKonto");
+  knopf.textContent = "☁ …";
+  try {
+    const r = await S.synchronisieren((t) => { if (t) { syncInfoAnzeigen(t); knopf.textContent = "☁ " + t; } });
+    kontoAnzeigen();
+    if (!r) return;
+    if (r.hoch || r.runter || r.geloescht) syncInfoAnzeigen(`✓ Abgeglichen: ${r.hoch} hochgeladen, ${r.runter} geholt, ${r.geloescht} gelöscht.`);
+    const aktuell = zustand.projekt?.id;
+    if (aktuell && r.projekteGeholt.includes(aktuell)) {
+      const p = await P.projektLaden(aktuell);
+      if (p) { await projektOeffnen(p); status(beimStart ? "✓ Vom anderen Gerät aktualisiert" : "✓ Vom anderen Gerät aktualisiert", "ok"); }
+    } else if (aktuell && !(await P.projektLaden(aktuell))) {
+      zustand.projekt = null;
+      await projektFuerKanalOeffnen();
+    }
+    videosAnzeigen();
+    if (!$("projekteFenster").hidden) projekteAnzeigen();
+  } catch (e) {
+    kontoAnzeigen();
+    knopf.textContent = "☁ ⚠";
+    syncInfoAnzeigen(e.status === 401
+      ? "⚠ Der GitHub-Schlüssel ist abgelaufen oder ungültig. Bitte abmelden und das Konto neu einrichten."
+      : "⚠ Abgleich ging nicht (" + (e.message || e) + "). Wird später nochmal versucht.");
+    syncPlanen(120000);
+  }
+}
+
+function kontoVerbinden() {
+  const fehler = (t) => ($("kontoFehler").textContent = t || "");
+  $("btnKonto").addEventListener("click", () => { fehler(); kontoAnzeigen(); $("kontoFenster").hidden = false; });
+  $("btnKontoZu").addEventListener("click", () => ($("kontoFenster").hidden = true));
+  $("kontoFenster").addEventListener("click", (e) => { if (e.target.id === "kontoFenster") $("kontoFenster").hidden = true; });
+  $("zuEinrichten").addEventListener("click", (e) => { e.preventDefault(); fehler(); $("formAnmelden").hidden = true; $("formEinrichten").hidden = false; $("kontoTitel").textContent = "Konto einrichten"; });
+  $("zuAnmelden").addEventListener("click", (e) => { e.preventDefault(); fehler(); kontoAnzeigen(); });
+  const fertig = async () => {
+    $("anPasswort").value = ""; $("einPasswort").value = ""; $("einPasswort2").value = ""; $("einToken").value = "";
+    kontoAnzeigen();
+    await jetztSpeichern();
+    // automatisch angelegte, unbenutzte Start-Projekte nicht in die Cloud schicken
+    for (const p of await P.alleProjekte()) {
+      const unbenutzt = p.automatisch !== undefined && p.skript === p.automatisch && !p.stimme && !(p.takes || []).length
+        && !(await P.videosVonProjekt(p.id)).length;
+      if (unbenutzt) await P.projektLoeschen(p.id, false);
+    }
+    await S.synchronisieren((t) => t && syncInfoAnzeigen(t)).catch(() => {});
+    zustand.projekt = null;
+    await projektFuerKanalOeffnen();
+    await syncJetzt();
+  };
+  $("formAnmelden").addEventListener("submit", async (e) => {
+    e.preventDefault(); fehler();
+    const b = e.submitter; if (b) { b.disabled = true; b.textContent = "Prüfe …"; }
+    try { await S.anmelden($("anName").value, $("anPasswort").value); await fertig(); }
+    catch (err) { fehler(err.message); }
+    finally { if (b) { b.disabled = false; b.textContent = "Anmelden"; } }
+  });
+  $("formEinrichten").addEventListener("submit", async (e) => {
+    e.preventDefault(); fehler();
+    if ($("einPasswort").value !== $("einPasswort2").value) { fehler("Die Passwörter sind nicht gleich."); return; }
+    const b = e.submitter; if (b) { b.disabled = true; b.textContent = "Richte ein …"; }
+    try { await S.einrichten($("einName").value, $("einPasswort").value, $("einToken").value, $("einRepo").value); await fertig(); }
+    catch (err) { fehler(err.message); }
+    finally { if (b) { b.disabled = false; b.textContent = "Konto einrichten"; } }
+  });
+  $("btnSync").addEventListener("click", () => syncJetzt());
+  $("btnAbmelden").addEventListener("click", () => {
+    if (!confirm("Abmelden? Deine Projekte bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.")) return;
+    S.abmelden(); kontoAnzeigen();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - S.letzterSync() > 60000) syncJetzt();
+  });
+  kontoAnzeigen();
 }
 
 // ---- Projekt-Übersicht
@@ -985,7 +1103,10 @@ async function start() {
       setTimeout(() => (b.textContent = "Kopieren"), 1500);
     }));
   projektKnoepfeVerbinden();
+  kontoVerbinden();
+  if (S.angemeldet() && !S.letzterSync()) { try { await S.synchronisieren(); } catch (e) { /* später nochmal */ } }
   await kanalWechseln(startKanal, true);
+  syncJetzt(true);
 }
 
 start();

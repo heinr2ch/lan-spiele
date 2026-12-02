@@ -1,4 +1,4 @@
-// Projekte – werden im Browser gespeichert (IndexedDB). Kein Server, nichts wird hochgeladen.
+// Projekte – werden im Browser gespeichert (IndexedDB). Wer angemeldet ist, synchronisiert sie über sync.js mit GitHub.
 // Aufbau:  Kanal  →  (optional) Ordner  →  Projekt  →  Skript, Stimme, Einstellungen, fertige Videos
 
 const DB_NAME = "videomaker";
@@ -56,15 +56,33 @@ export const projektSpeichern = (p) => anfrage("projekte", "readwrite", (s) => s
 export const projektLaden = (id) => anfrage("projekte", "readonly", (s) => s.get(id));
 export const projekteVonKanal = (kanal) => anfrage("projekte", "readonly", (s) => s.index("kanal").getAll(kanal));
 
-export async function projektLoeschen(id) {
+export const alleProjekte = () => anfrage("projekte", "readonly", (s) => s.getAll());
+export const alleVideos = () => anfrage("videos", "readonly", (s) => s.getAll());
+// Speichern ohne "geändert"-Zeit zu verändern (für Daten vom anderen Gerät)
+export const projektRohSpeichern = (p) => anfrage("projekte", "readwrite", (s) => s.put(p));
+
+// Gelöschtes merken, damit die Synchronisierung es auch in der Cloud löscht
+function geloeschtMerken(art, id) {
+  try {
+    const l = JSON.parse(localStorage.getItem("videomaker-geloescht") || "[]");
+    l.push({ art, id });
+    localStorage.setItem("videomaker-geloescht", JSON.stringify(l));
+  } catch (e) { /* egal */ }
+}
+
+export async function projektLoeschen(id, merken = true) {
   const videos = await videosVonProjekt(id);
-  for (const v of videos) await videoLoeschen(v.id);
+  for (const v of videos) await videoLoeschen(v.id, merken);
   await anfrage("projekte", "readwrite", (s) => s.delete(id));
+  if (merken) geloeschtMerken("projekt", id);
 }
 
 // ------------------------------------------------------------------ Videos
 export const videoSpeichern = (v) => anfrage("videos", "readwrite", (s) => s.put(v));
-export const videoLoeschen = (id) => anfrage("videos", "readwrite", (s) => s.delete(id));
+export async function videoLoeschen(id, merken = true) {
+  await anfrage("videos", "readwrite", (s) => s.delete(id));
+  if (merken) geloeschtMerken("video", id);
+}
 export const videoLaden = (id) => anfrage("videos", "readonly", (s) => s.get(id));
 export async function videosVonProjekt(projektId) {
   const liste = await anfrage("videos", "readonly", (s) => s.index("projektId").getAll(projektId));

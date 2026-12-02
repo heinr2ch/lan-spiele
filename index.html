@@ -14,7 +14,7 @@
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "filter1";
+  var V = "sync1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,13 +24,14 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=filter1">
+<link rel="stylesheet" href="css/style.css?v=sync1">
 </head>
 <body>
 <header>
   <div class="marke"><span class="punkt"></span><span id="markeText">VIDEO-MAKER</span> <small>Video-Maker</small></div>
   <label class="kanal-wahl">Kanal <select id="kanalWahl" class="klein"></select></label>
-  <div class="hinweis">Läuft komplett in deinem Browser – nichts wird hochgeladen.</div>
+  <div class="hinweis" id="hinweis">Läuft komplett in deinem Browser – nichts wird hochgeladen.</div>
+  <button id="btnKonto" class="klein konto-knopf">👤 Anmelden</button>
   <div class="ios-tipp" id="iosTipp" hidden>iPhone-Tipp: Teilen-Symbol → „Zum Home-Bildschirm“ – dann startet der Video-Maker wie eine App.</div>
 </header>
 
@@ -204,13 +205,62 @@
     <p id="speicherInfo" class="klein-text"></p>
   </div>
 </div>
+<div id="kontoFenster" class="fenster" hidden>
+  <div class="fenster-inhalt konto-inhalt">
+    <div class="fenster-kopf">
+      <h2 id="kontoTitel">Anmelden</h2>
+      <button id="btnKontoZu" class="klein">✕</button>
+    </div>
+    <!-- Anmelden -->
+    <form id="formAnmelden" class="konto-form">
+      <p class="klein-text">Melde dich an, damit deine Projekte und Videos auf allen Geräten gleich sind.</p>
+      <label>Name <input id="anName" autocomplete="username" required></label>
+      <label>Passwort <input id="anPasswort" type="password" autocomplete="current-password" required></label>
+      <button class="gross" type="submit">Anmelden</button>
+      <p class="klein-text">Zum ersten Mal hier? <a href="#" id="zuEinrichten">Konto einrichten</a></p>
+    </form>
+    <!-- Einrichten -->
+    <form id="formEinrichten" class="konto-form" hidden>
+      <p class="klein-text">Einmalig auf einem Gerät. Danach meldest du dich überall nur noch mit Name und Passwort an.</p>
+      <label>Name <input id="einName" autocomplete="username" required></label>
+      <label>Passwort (mind. 10 Zeichen) <input id="einPasswort" type="password" autocomplete="new-password" required></label>
+      <label>Passwort wiederholen <input id="einPasswort2" type="password" autocomplete="new-password" required></label>
+      <label>Privates Daten-Repo <input id="einRepo" value="heinr2ch/videomaker-daten" required></label>
+      <label>GitHub-Schlüssel <input id="einToken" type="password" autocomplete="off" placeholder="github_pat_…" required></label>
+      <details class="hilfe">
+        <summary>Wie bekomme ich den GitHub-Schlüssel?</summary>
+        <ol>
+          <li>Auf GitHub ein neues <b>privates</b> Repo „videomaker-daten“ anlegen.</li>
+          <li>GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token.</li>
+          <li>Ablauf: so lang wie möglich. Repository access: <b>Only select repositories</b> → „videomaker-daten“ und „lan-spiele“.</li>
+          <li>Permissions → Repository → <b>Contents: Read and write</b>.</li>
+          <li>Token erzeugen, kopieren und hier einfügen.</li>
+        </ol>
+        <p>Der Schlüssel wird mit deinem Passwort verschlüsselt auf der Seite abgelegt. Ohne Passwort kann niemand etwas damit anfangen – nimm deshalb ein gutes Passwort.</p>
+      </details>
+      <button class="gross" type="submit">Konto einrichten</button>
+      <p class="klein-text"><a href="#" id="zuAnmelden">Zurück zur Anmeldung</a></p>
+    </form>
+    <!-- Angemeldet -->
+    <div id="kontoDrin" class="konto-form" hidden>
+      <p>Angemeldet als <b id="kontoName"></b>. Projekte und Videos werden automatisch mit deinem privaten GitHub-Speicher abgeglichen.</p>
+      <p class="klein-text" id="syncInfo"></p>
+      <div class="knoepfe">
+        <button id="btnSync" class="klein">☁ Jetzt synchronisieren</button>
+        <button id="btnAbmelden" class="klein">Abmelden</button>
+      </div>
+    </div>
+    <p id="kontoFehler" class="info fehler"></p>
+  </div>
+</div>
+
 <div id="videoFenster" class="fenster" hidden>
   <div class="fenster-inhalt video-fenster">
     <div class="fenster-kopf"><h2 id="videoTitel">Video</h2><button id="btnVideoZu" class="klein">✕</button></div>
     <video id="videoPlayer" controls playsinline></video>
   </div>
 </div>
-<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version filter1</footer>
-<script type="module" src="js/app.js?v=filter1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version sync1</footer>
+<script type="module" src="js/app.js?v=sync1"></script>
 </body>
 </html>
