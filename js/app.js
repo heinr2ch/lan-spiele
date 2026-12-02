@@ -1,13 +1,14 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=proj2";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=proj2";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=proj2";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=proj2";
-import { musikRendern } from "./musik.js?v=proj2";
-import { Studio } from "./studio.js?v=proj2";
-import * as P from "./projekte.js?v=proj2";
-import * as S from "./sync.js?v=proj2";
-import { uploadTexte } from "./texte.js?v=proj2";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=proj2";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=fast1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=fast1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=fast1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=fast1";
+import { musikRendern } from "./musik.js?v=fast1";
+import { Studio } from "./studio.js?v=fast1";
+import * as P from "./projekte.js?v=fast1";
+import * as S from "./sync.js?v=fast1";
+import { uploadTexte } from "./texte.js?v=fast1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=fast1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=fast1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -73,7 +74,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=proj2`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=fast1`);
   return r.text();
 }
 
@@ -404,8 +405,52 @@ function dateiname() {
   return t || "masche-erkannt";
 }
 
+// Ton für das ganze Video auf einmal berechnen (für den schnellen Export)
+async function tonKomplett() {
+  await tonVorbereiten();
+  const off = new OfflineAudioContext(2, Math.ceil(zustand.laenge * 48000), 48000);
+  tonAnschliessen(off, off.destination, 0, 0);
+  return off.startRendering();
+}
+
 async function exportieren() {
   if (!zustand.stimme) return;
+  if (await schnellMoeglich(leinwand)) {
+    try { await schnellExportieren(); return; }
+    catch (e) { console.warn("Schneller Export ging nicht, nehme den normalen Weg", e); }
+  }
+  await echtzeitExport();
+}
+
+async function schnellExportieren() {
+  vorschauStop();
+  planBerechnen();
+  const knopf = $("btnExport");
+  knopf.disabled = true;
+  $("download").hidden = true;
+  $("teilen").hidden = true;
+  $("exportInfo").className = "info";
+  $("exportInfo").textContent = "Video wird erstellt (Schnell-Modus) …";
+  wachHalten(true);
+  const t0 = performance.now();
+  let blob;
+  try {
+    blob = await schnellExport({
+      leinwand, laenge: zustand.laenge,
+      zeichnen: (t) => bildZeichnen(ctx, zustand.plan, t, $("animAn").checked),
+      tonRendern: tonKomplett,
+      fortschritt: (anteil, text) => { $("balken").style.width = `${Math.round(anteil * 100)}%`; $("exportInfo").textContent = text; },
+    });
+  } finally {
+    wachHalten(false);
+    knopf.disabled = false;
+    zeichnen(zustand.vorschauZeit || 0);
+  }
+  const sek = Math.max(1, Math.round((performance.now() - t0) / 1000));
+  await exportFertig(blob, "mp4", `Fertig in ${sek} Sekunden!`, false);
+}
+
+async function echtzeitExport() {
   const format = videoFormat();
   if (!format) {
     $("exportInfo").textContent = "Dein Browser kann keine Videos aufnehmen. Bitte Chrome oder Edge nehmen.";
@@ -419,8 +464,8 @@ async function exportieren() {
   $("download").hidden = true;
   $("exportInfo").className = "info";
   $("exportInfo").textContent = IST_IOS
-    ? "Video wird erstellt – dauert so lange wie das Video. Bitte die App offen lassen und nicht wegwischen."
-    : "Video wird erstellt – dauert so lange wie das Video. Bitte diesen Tab offen und sichtbar lassen.";
+    ? "Video wird erstellt – dauert so lange wie das Video (dein Gerät kann den Schnell-Modus nicht). Bitte die App offen lassen und nicht wegwischen."
+    : "Video wird erstellt – dauert so lange wie das Video (dein Browser kann den Schnell-Modus nicht). Bitte diesen Tab offen und sichtbar lassen.";
   $("teilen").hidden = true;
   wachHalten(true);
   let warVersteckt = false;
@@ -461,6 +506,14 @@ async function exportieren() {
   document.removeEventListener("visibilitychange", sichtbarkeit);
 
   const blob = new Blob(teile, { type: format[0].split(";")[0] });
+  await exportFertig(blob, format[1], warVersteckt
+    ? "Fertig – aber die Seite war zwischendurch im Hintergrund. Das Video kann ruckeln, dann bitte nochmal erstellen."
+    : "Fertig!" + (format[1] === "webm" ? " (WebM – YouTube und TikTok nehmen das auch an.)" : ""), warVersteckt);
+}
+
+async function exportFertig(blob, endung, meldung, problem) {
+  const format = [blob.type, endung];
+  const knopf = $("btnExport");
   const link = $("download");
   if (link.href) URL.revokeObjectURL(link.href);
   link.href = URL.createObjectURL(blob);
@@ -468,10 +521,8 @@ async function exportieren() {
   link.textContent = `Video herunterladen (${format[1].toUpperCase()}, ${(blob.size / 1e6).toFixed(1)} MB)`;
   link.hidden = false;
   $("balken").style.width = "100%";
-  $("exportInfo").textContent = warVersteckt
-    ? "Fertig – aber die Seite war zwischendurch im Hintergrund. Das Video kann ruckeln, dann bitte nochmal erstellen."
-    : "Fertig!" + (format[1] === "webm" ? " (WebM – YouTube und TikTok nehmen das auch an.)" : "");
-  $("exportInfo").className = warVersteckt ? "info fehler" : "info ok";
+  $("exportInfo").textContent = meldung;
+  $("exportInfo").className = problem ? "info fehler" : "info ok";
 
   // Teilen-Knopf (iPhone: „Video sichern“ in Fotos oder direkt an TikTok/YouTube)
   const datei = new File([blob], link.download, { type: blob.type });
