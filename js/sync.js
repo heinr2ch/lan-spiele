@@ -8,7 +8,7 @@
 //              videos/<id>.json     Video-Infos (Datei nur als Verweis)
 //              daten/<sha>          Aufnahmen, Musik, Videos (Inhalt = Git-Blob)
 
-import * as P from "./projekte.js?v=sync1";
+import * as P from "./projekte.js?v=proj1";
 
 const API = "https://api.github.com";
 const SEITEN_REPO = "heinr2ch/lan-spiele";

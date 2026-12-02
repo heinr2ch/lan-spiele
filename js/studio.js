@@ -1,8 +1,8 @@
 // Voice-Studio: Skript in Teile zerlegen, jeden Teil einzeln aufnehmen,
 // Live-Spektrum + Pegel, Countdown, Probehören, Wellenform. Läuft komplett im Browser.
 
-import { dekodieren, zuschneiden, RATE, stimmeFiltern, FILTER_VORLAGEN } from "./audio.js?v=sync1";
-import { zusammenfuegen, wavKodieren } from "./tts.js?v=sync1";
+import { dekodieren, zuschneiden, RATE, stimmeFiltern, FILTER_VORLAGEN, audioModus } from "./audio.js?v=proj1";
+import { zusammenfuegen, wavKodieren } from "./tts.js?v=proj1";
 
 const REGLER = [
   ["bass", "Bass", "dünn", "voll"],
@@ -140,13 +140,19 @@ export class Studio {
 
   // ------------------------------------------------------------ Mikrofon
   async starten() {
+    audioModus(true);   // iPhone: sonst bleibt das Mikrofon gesperrt
     this.ac = this.neuerAC();
+    try { this.ac.resume?.(); } catch (e) { /* egal */ }
     try {
       await this.mikroOeffnen();
     } catch (e) {
-      this.onStatus("Kein Zugriff aufs Mikrofon. Bitte im Browser erlauben.", "fehler");
+      const n = e && e.name;
+      this.onStatus(n === "NotAllowedError"
+        ? "Kein Zugriff aufs Mikrofon. iPhone: Einstellungen → Safari → Mikrofon → Erlauben, dann Seite neu laden."
+        : `Mikrofon ließ sich nicht starten (${n || e}). Seite neu laden und nochmal versuchen.`, "fehler");
       return;
     }
+    try { if (this.ac.state !== "running") await this.ac.resume(); } catch (e) { /* egal */ }
     this.$(".studio-start").hidden = true;
     this.$(".studio").hidden = false;
     this.mikrosAuflisten();

@@ -1,12 +1,13 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=sync1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=sync1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=sync1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=sync1";
-import { musikRendern } from "./musik.js?v=sync1";
-import { Studio } from "./studio.js?v=sync1";
-import * as P from "./projekte.js?v=sync1";
-import * as S from "./sync.js?v=sync1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=sync1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=proj1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=proj1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=proj1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=proj1";
+import { musikRendern } from "./musik.js?v=proj1";
+import { Studio } from "./studio.js?v=proj1";
+import * as P from "./projekte.js?v=proj1";
+import * as S from "./sync.js?v=proj1";
+import { uploadTexte } from "./texte.js?v=proj1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=proj1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -72,7 +73,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=sync1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=proj1`);
   return r.text();
 }
 
@@ -498,11 +499,9 @@ async function exportieren() {
     }
   }
 
-  $("upTitel").value = zustand.meta.TITEL || "";
-  let tags = (zustand.meta.HASHTAGS || EINSTELLUNGEN.hashtags).replace(/#maschenerkannt/gi, "#mascheerkannt");
-  const marke = EINSTELLUNGEN.hashtag;
-  if (!tags.toLowerCase().includes(marke.toLowerCase())) tags = marke + " " + tags;   // Marken-Hashtag immer dabei
-  $("upText").value = [zustand.meta.BESCHREIBUNG, tags].filter(Boolean).join("\n\n");
+  const texte = uploadTexte($("skript").value, EINSTELLUNGEN.id);
+  $("upTitel").value = texte.titel;
+  $("upText").value = texte.text;
   $("hochladen").hidden = false;
 }
 
@@ -664,6 +663,8 @@ async function projektFuerKanalOeffnen() {
   try { liste = await P.projekteVonKanal(EINSTELLUNGEN.id); } catch (e) { /* kein Speicher */ }
   let id = null;
   try { id = localStorage.getItem(letzterSchluessel()); } catch (e) { /* egal */ }
+  const u = new URL(location.href);
+  if (u.searchParams.get("projekt")) { id = u.searchParams.get("projekt"); u.searchParams.delete("projekt"); history.replaceState(null, "", u); }
   const p = liste.find((x) => x.id === id) || liste.sort((a, b) => b.geaendert - a.geaendert)[0];
   if (p) return projektOeffnen(p);
   // altes, nur im Browser gemerktes Skript übernehmen – sonst Beispiel

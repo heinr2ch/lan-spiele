@@ -90,8 +90,15 @@ export async function stimmeAufbereiten(roh) {
 }
 
 // Aufnahme über das Mikrofon (mit Rauschunterdrückung des Browsers)
+// iPhone (Safari ab 16.4): Im Modus "playback" ist das Mikrofon gesperrt –
+// zum Aufnehmen muss die Audio-Sitzung auf "play-and-record" stehen.
+export function audioModus(aufnahme) {
+  try { if (navigator.audioSession) navigator.audioSession.type = aufnahme ? "play-and-record" : "playback"; } catch (e) { /* egal */ }
+}
+
 export class Rekorder {
   async start() {
+    audioModus(true);
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: false, channelCount: 1 },
     });
@@ -108,6 +115,7 @@ export class Rekorder {
     return new Promise((ok) => {
       this.rec.onstop = () => {
         this.stream.getTracks().forEach((t) => t.stop());
+        audioModus(false);
         ok(new Blob(this.teile, { type: this.rec.mimeType || "audio/webm" }));
       };
       this.rec.stop();
