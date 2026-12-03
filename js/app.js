@@ -1,14 +1,14 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=wz1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=wz1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=wz1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=wz1";
-import { musikRendern } from "./musik.js?v=wz1";
-import { Studio } from "./studio.js?v=wz1";
-import * as P from "./projekte.js?v=wz1";
-import * as S from "./sync.js?v=wz1";
-import { uploadTexte } from "./texte.js?v=wz1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=wz1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=wz1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=bau1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=bau1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=bau1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=bau1";
+import { musikRendern } from "./musik.js?v=bau1";
+import { Studio } from "./studio.js?v=bau1";
+import * as P from "./projekte.js?v=bau1";
+import * as S from "./sync.js?v=bau1";
+import { uploadTexte } from "./texte.js?v=bau1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=bau1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=bau1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -74,7 +74,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=wz1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=bau1`);
   return r.text();
 }
 
@@ -201,7 +201,7 @@ async function musikVorbereiten() {
   const schluessel = wahl;
   if (schluessel === zustand.musikSchluessel && zustand.musik) return;
   if (wahl.startsWith("song:")) {   // fertige Songs aus dem Ordner musik/
-    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=wz1`);
+    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=bau1`);
     if (!r.ok) throw new Error("Song nicht gefunden");
     zustand.musik = await dekodieren(new Blob([await r.arrayBuffer()], { type: "audio/mp4" }));
     zustand.musikSchluessel = schluessel;
@@ -576,6 +576,9 @@ Regeln:
 - Aufbau: ${k.aufbau}
 - ${k.regeln}
 - Schluss immer: SPRICH: ${k.stempel.join(" ").replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase())}. ${k.schlusszeile}
+- Direkt vor [schluss] immer eine Szene [kommentar: …] mit einer kurzen Frage an die Zuschauer, passend zum Thema, die zum Kommentieren einlädt (z. B. „Hast du so was schon erlebt?“, „Wie machst du das?“, „Hast du was dazugelernt?“, „Wem schickst du das als Erstes?“). Jedes Skript eine andere Frage. SPRICH: die Frage + „Schreib's in die Kommentare.“
+- Abwechslung: In jedem Skript 1–2 der Bausteine quiz, checkliste, diagramm, bon, webseite oder kalender einbauen (wo es zum Thema passt) und nicht in jedem Skript dieselben nehmen. Auch die Reihenfolge der Szenen ruhig variieren.
+- Gern unterschiedliche Formate: „Richtig oder falsch?“ (Behauptung am Anfang, Auflösung später), „3 Fehler, die dich Geld kosten“, „Teuer gegen clever“, „Rechne mal mit“.
 - Hashtags immer mit ${k.hashtag}
 - Jedes Skript in einen eigenen Codeblock
 

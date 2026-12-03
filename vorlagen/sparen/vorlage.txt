@@ -55,5 +55,47 @@ SPRICH: Achtung: Viele Verträge verlängern sich automatisch.
 - Kündigungsfristen im Kalender eintragen
 SPRICH: So sparst du: Vergleiche jedes Jahr die Preise.
 
+# ---- Weitere Bausteine für Abwechslung (1–2 pro Skript reichen) ----
+
+# Quiz: 2–4 Antworten, die richtige mit * davor. Countdown 3-2-1, dann Auflösung.
+[quiz: Was kostet ein Kaffee to go im Jahr?]
+- 150 €
+* 850 €
+- 2.000 €
+SPRICH: Was glaubst du? Hundertfünfzig, achthundertfünfzig oder zweitausend Euro? Richtig: über achthundert Euro.
+
+# Checkliste: Punkte werden nacheinander abgehakt.
+[checkliste: Bevor du kaufst]
+- 48 Stunden warten
+- Preise vergleichen
+- Brauche ich das wirklich?
+SPRICH: Geh vor jedem Kauf diese Liste durch.
+
+# Balkendiagramm: "Label: Wert". Der größte Balken bekommt die Markenfarbe. "= Text" erscheint darunter.
+[diagramm: Wofür dein Geld draufgeht]
+Miete: 850 €
+Essen: 420 €
+Abos: 65 €
+= Abos sind am leichtesten zu kürzen
+SPRICH: So verteilt sich bei vielen das Geld im Monat.
+
+# Kassenbon: "Posten: Preis". Die Summe wird automatisch berechnet. "= Text" steht unten.
+[bon: Bäckerei Muster]
+Cappuccino: 3,90 €
+Croissant: 2,40 €
+= Jeden Tag – das sind über 1.500 € im Jahr
+SPRICH: Ein ganz normaler Morgen beim Bäcker.
+
+# Kalender: Betrag pro Monat, optional Anzahl Monate (Standard 12). Monate blättern, Summe wächst.
+[kalender: Wenn du jeden Monat sparst]
+60 € pro Monat
+12 Monate
+= ohne dass du es merkst
+SPRICH: Sechzig Euro im Monat sind nach einem Jahr über siebenhundert Euro.
+
+# Kommentar-Frage – kommt IMMER direkt vor den Schluss. Jedes Video eine andere Frage.
+[kommentar: Wie viel gibst du im Monat für Kaffee aus?]
+SPRICH: Und jetzt du: Wie viel gibst du im Monat für Kaffee aus? Schreib's in die Kommentare.
+
 [schluss]
 SPRICH: Clever gespart. Schick das jemandem, der sparen will.

@@ -14,13 +14,13 @@ export const KANAELE = {
     akzent: "#e63946",                        // Markenfarbe
     hintergrund: ["#10121a", "#1e0c10"],      // Verlauf oben → unten
     hookSymbol: "warnung",                    // Symbol über dem Einstiegstext
-    stempelAuf: ["sms", "chat", "anruf", "mail"], // auf welchen Szenen der Stempel landen darf
+    stempelAuf: ["sms", "chat", "anruf", "mail", "webseite"], // auf welchen Szenen der Stempel landen darf
     jingle: "masche",
     musik: "spannung",
     titelWarnung: "Warnzeichen",
     titelTipp: "So schützt du dich",
     thema: "Betrugsmaschen erkennen und sich schützen",
-    aufbau: "Hook, Masche zeigen (sms/chat/anruf/mail), Warnzeichen, Tipps, Schluss",
+    aufbau: "Hook, Masche zeigen (sms/chat/anruf/mail/webseite), Warnzeichen, Tipps, Kommentar-Frage, Schluss. Für Abwechslung je Skript 1–2 der Bausteine quiz, checkliste, webseite oder diagramm einbauen",
     regeln: "Nur erfundene Namen, Nummern und Links, keine echten Firmenlogos",
   },
   sparen: {
@@ -41,7 +41,7 @@ export const KANAELE = {
     titelWarnung: "Kostenfalle",
     titelTipp: "So sparst du",
     thema: "Spartipps für den Alltag und Geld sparen allgemein",
-    aufbau: "Hook, Problem zeigen (z. B. sms/mail mit Kosten), Vergleich vorher/nachher, Ersparnis als Zahl, Kostenfallen, Tipps, Schluss",
+    aufbau: "Hook, Problem zeigen (z. B. sms/mail/bon mit Kosten), Vergleich vorher/nachher, Ersparnis als Zahl oder kalender, Kostenfallen, Tipps, Kommentar-Frage, Schluss. Für Abwechslung je Skript 1–2 der Bausteine quiz, checkliste, diagramm, bon oder kalender einbauen",
     regeln: "Nur erfundene Anbieter- und Produktnamen, realistische Beispielzahlen, keine Anlage- oder Finanzberatung",
   },
 };

@@ -14,7 +14,7 @@
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "wz1";
+  var V = "bau1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=wz1">
+<link rel="stylesheet" href="css/style.css?v=bau1">
 </head>
 <body>
 <header>
@@ -87,6 +87,13 @@
           <li><code>[warnung]</code> / <code>[tipp]</code> Listen mit <code>-</code></li>
           <li><code>[vergleich: Titel]</code> Vorher/Nachher – 2 Zeilen wie <code>Vorher: 39,99 € im Monat</code></li>
           <li><code>[zahl: Ersparnis pro Jahr]</code> Zahl zählt hoch, z. B. <code>360 €</code>, weitere Zeilen darunter</li>
+          <li><code>[quiz: Frage?]</code> 2–4 Antworten mit <code>-</code>, die richtige mit <code>*</code> – Countdown 3-2-1, dann Auflösung</li>
+          <li><code>[checkliste: Titel]</code> Punkte mit <code>-</code>, werden nacheinander abgehakt</li>
+          <li><code>[diagramm: Titel]</code> Zeilen wie <code>Miete: 850 €</code> – Balken wachsen; <code>= Text</code> darunter</li>
+          <li><code>[bon: Laden]</code> Zeilen wie <code>Cappuccino: 3,90 €</code> – Kassenbon mit automatischer Summe; <code>= Text</code> unten</li>
+          <li><code>[webseite: Seitenname]</code> 1. Zeile = Adresse, dann Text, <code>Feld: Benutzername</code>, <code>! Knopf</code>, <code>Warnung: Falsche Adresse!</code></li>
+          <li><code>[kalender: Titel]</code> <code>60 € pro Monat</code>, optional <code>12 Monate</code> und <code>= Text</code> – Monate blättern, Summe wächst</li>
+          <li><code>[kommentar: Frage an die Zuschauer]</code> Aufruf zum Kommentieren – gehört direkt vor den Schluss</li>
           <li><code>[schluss]</code> Abschluss mit Stempel und Liken/Teilen/Folgen</li>
         </ul>
         <p>Emojis 😊 gehen überall im Bild (in Untertiteln und bei der KI-Stimme werden sie weggelassen).</p>
@@ -263,7 +270,7 @@
     <video id="videoPlayer" controls playsinline></video>
   </div>
 </div>
-<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version wz1</footer>
-<script type="module" src="js/app.js?v=wz1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version bau1</footer>
+<script type="module" src="js/app.js?v=bau1"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // Voice-Studio: Skript in Teile zerlegen, jeden Teil einzeln aufnehmen,
 // Live-Spektrum + Pegel, Countdown, Probehören, Wellenform. Läuft komplett im Browser.
 
-import { dekodieren, zuschneiden, RATE, stimmeFiltern, FILTER_VORLAGEN, audioModus } from "./audio.js?v=wz1";
-import { zusammenfuegen, wavKodieren } from "./tts.js?v=wz1";
+import { dekodieren, zuschneiden, RATE, stimmeFiltern, FILTER_VORLAGEN, audioModus } from "./audio.js?v=bau1";
+import { zusammenfuegen, wavKodieren } from "./tts.js?v=bau1";
 
 const REGLER = [
   ["bass", "Bass", "dünn", "voll"],

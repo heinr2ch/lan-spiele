@@ -51,5 +51,45 @@ SPRICH: Die Warnzeichen: Zeitdruck und ein fremder Link.
 - Direkt in der App nachsehen
 SPRICH: So schützt du dich: Nie auf Links klicken.
 
+# ---- Weitere Bausteine für Abwechslung (1–2 pro Skript reichen) ----
+
+# Gefälschte Webseite im Handy. 1. Zeile = Adresse. "Feld: …" = Eingabefeld, "! …" = Knopf,
+# "Warnung: …" = roter Hinweis auf die Adresse (dann landet auch der Stempel hier).
+[webseite: Musterbank Online]
+musterbank-sicherheit-login.example
+Konto vorübergehend gesperrt
+Bitte bestätigen Sie Ihre Daten.
+Feld: Benutzername
+Feld: PIN
+! Jetzt entsperren
+Warnung: Falsche Adresse!
+SPRICH: Der Link führt auf diese Seite. Sieht aus wie deine Bank – aber schau dir die Adresse an.
+
+# Quiz: 2–4 Antworten, die richtige mit * davor. Countdown 3-2-1, dann Auflösung.
+[quiz: Was ist hier verdächtig?]
+- Das Logo
+* Die Adresse
+- Die Farbe
+SPRICH: Was ist hier verdächtig? Das Logo, die Adresse oder die Farbe? Richtig: die Adresse.
+
+# Checkliste: Punkte werden nacheinander abgehakt.
+[checkliste: Bevor du klickst]
+- Absender prüfen
+- Adresse genau lesen
+- Im Zweifel selbst anrufen
+SPRICH: Geh vor jedem Klick diese Liste durch.
+
+# Balkendiagramm: "Label: Wert". "= Text" erscheint darunter.
+[diagramm: Häufigste Maschen]
+Paket-SMS: 45 %
+Falsche Bank: 30 %
+Enkeltrick: 25 %
+= Beispielzahlen
+SPRICH: Diese Maschen sind besonders verbreitet.
+
+# Kommentar-Frage – kommt IMMER direkt vor den Schluss. Jedes Video eine andere Frage.
+[kommentar: Hast du so eine SMS auch schon bekommen?]
+SPRICH: Hast du so eine SMS auch schon bekommen? Schreib's in die Kommentare.
+
 [schluss]
 SPRICH: Masche erkannt. Schick das jemandem, der es wissen muss.
