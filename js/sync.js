@@ -8,7 +8,7 @@
 //              videos/<id>.json     Video-Infos (Datei nur als Verweis)
 //              daten/<sha>          Aufnahmen, Musik, Videos (Inhalt = Git-Blob)
 
-import * as P from "./projekte.js?v=wz2";
+import * as P from "./projekte.js?v=priv1";
 
 const API = "https://api.github.com";
 const SEITEN_REPO = "heinr2ch/lan-spiele";
@@ -173,6 +173,35 @@ async function videoZuText(v) {
   const sha = v.blob ? await gitSha(v.blob) : v.wolke;
   const { blob, wolke, ...rest } = v;
   return { text: JSON.stringify({ ...rest, blobSha: sha }), sha, blob: v.blob, refs: [sha] };
+}
+
+// ------------------------------------------------------------------ Private Dateien (z. B. Musik)
+// Liegen im privaten Daten-Repo unter musik/…, damit sie nicht öffentlich herunterladbar sind.
+// Einmal geladen, bleiben sie im Browser-Speicher (Cache), damit nicht jedes Mal neu geladen wird.
+const CACHE = "videomaker-privat-v1";
+
+export async function privatHolen(pfad, typ = "") {
+  const schluessel = new Request(`https://privat.videomaker/${pfad}`);
+  try {
+    const c = await caches.open(CACHE);
+    const r = await c.match(schluessel);
+    if (r) return new Blob([await r.arrayBuffer()], { type: typ });
+  } catch (e) { /* kein Cache verfügbar */ }
+  if (!konto) { const f = new Error("Nicht angemeldet"); f.status = 401; throw f; }
+  const r = await gh(`/repos/${konto.repo}/contents/${pfad}`, { headers: { Accept: "application/vnd.github.raw" } });
+  const daten = await r.arrayBuffer();
+  try { const c = await caches.open(CACHE); await c.put(schluessel, new Response(daten)); } catch (e) { /* egal */ }
+  return new Blob([daten], { type: typ });
+}
+
+export async function privatHochladen(pfad, blob, nachricht = "Datei hinzugefügt") {
+  if (!konto) throw new Error("Nicht angemeldet");
+  const api = `/repos/${konto.repo}/contents/${pfad}`;
+  let sha;
+  try { sha = (await ghJson(api)).sha; } catch (e) { /* neu */ }
+  const inhalt = b64(await blob.arrayBuffer());
+  await gh(api, { method: "PUT", body: JSON.stringify({ message: nachricht, content: inhalt, sha }) });
+  return true;
 }
 
 // ------------------------------------------------------------------ Synchronisieren

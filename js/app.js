@@ -1,15 +1,15 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=wz2";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=wz2";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=wz2";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=wz2";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=wz2";
-import { Studio } from "./studio.js?v=wz2";
-import * as P from "./projekte.js?v=wz2";
-import * as S from "./sync.js?v=wz2";
-import { uploadTexte } from "./texte.js?v=wz2";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=wz2";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=wz2";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=wz2";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=priv1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=priv1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=priv1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=priv1";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=priv1";
+import { Studio } from "./studio.js?v=priv1";
+import * as P from "./projekte.js?v=priv1";
+import * as S from "./sync.js?v=priv1";
+import { uploadTexte } from "./texte.js?v=priv1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=priv1";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=priv1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=priv1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -76,7 +76,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=wz2`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=priv1`);
   return r.text();
 }
 
@@ -207,11 +207,21 @@ async function musikVorbereiten() {
   if (wahl === "datei") { zustand.musik = zustand.musikDatei; return; }
   const schluessel = wahl;
   if (schluessel === zustand.musikSchluessel && zustand.musik) return;
-  if (wahl.startsWith("song:")) {   // fertige Songs aus dem Ordner musik/
-    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=wz2`);
-    if (!r.ok) throw new Error("Song nicht gefunden");
-    zustand.musik = await dekodieren(new Blob([await r.arrayBuffer()], { type: "audio/mp4" }));
-    zustand.musikSchluessel = schluessel;
+  if (wahl.startsWith("song:")) {   // Songs liegen privat im Daten-Repo (nur nach Anmeldung)
+    try {
+      const blob = await S.privatHolen(`musik/${wahl.slice(5)}.m4a`, "audio/mp4");
+      zustand.musik = await dekodieren(blob);
+      zustand.musikSchluessel = schluessel;
+    } catch (e) {
+      zustand.musik = null;
+      const t = e.status === 401
+        ? "🎵 Die Songs sind privat gespeichert – bitte oben anmelden, dann ist die Musik da."
+        : "🎵 Song konnte nicht geladen werden. Bist du online?";
+      $("vorschauInfo").textContent = t;
+      $("musikTipp").hidden = false;
+      $("musikTipp").innerHTML = t;
+      throw e;
+    }
     return;
   }
   zustand.musik = null;   // unbekannte Auswahl (z. B. alte, entfernte Musik)
