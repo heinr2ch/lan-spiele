@@ -1,14 +1,14 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=fast1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=fast1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=fast1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=fast1";
-import { musikRendern } from "./musik.js?v=fast1";
-import { Studio } from "./studio.js?v=fast1";
-import * as P from "./projekte.js?v=fast1";
-import * as S from "./sync.js?v=fast1";
-import { uploadTexte } from "./texte.js?v=fast1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=fast1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=fast1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=song1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=song1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=song1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=song1";
+import { musikRendern } from "./musik.js?v=song1";
+import { Studio } from "./studio.js?v=song1";
+import * as P from "./projekte.js?v=song1";
+import * as S from "./sync.js?v=song1";
+import { uploadTexte } from "./texte.js?v=song1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=song1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=song1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -74,7 +74,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=fast1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=song1`);
   return r.text();
 }
 
@@ -200,6 +200,13 @@ async function musikVorbereiten() {
   if (wahl === "datei") { zustand.musik = zustand.musikDatei; return; }
   const schluessel = wahl;
   if (schluessel === zustand.musikSchluessel && zustand.musik) return;
+  if (wahl.startsWith("song:")) {   // fertige Songs aus dem Ordner musik/
+    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=song1`);
+    if (!r.ok) throw new Error("Song nicht gefunden");
+    zustand.musik = await dekodieren(new Blob([await r.arrayBuffer()], { type: "audio/mp4" }));
+    zustand.musikSchluessel = schluessel;
+    return;
+  }
   zustand.musik = await musikRendern(wahl, RATE);
   zustand.musikSchluessel = schluessel;
 }

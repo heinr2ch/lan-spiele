@@ -14,7 +14,7 @@
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "fast1";
+  var V = "song1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=fast1">
+<link rel="stylesheet" href="css/style.css?v=song1">
 </head>
 <body>
 <header>
@@ -144,6 +144,7 @@
           <option value="detektiv">Detektiv (geheimnisvoll, tickend)</option>
           <option value="ruhig">Ruhig (sanfte Flächen)</option>
           <option value="treibend">Treibend (Beat, energisch)</option>
+          <option value="song:city-stroll">City Stroll (Chill Boom Bap, echter Song)</option>
           <option value="datei">Eigene Datei …</option>
         </select>
         <button id="btnMusikProbe" class="klein">▶ Reinhören</button>
@@ -261,7 +262,7 @@
     <video id="videoPlayer" controls playsinline></video>
   </div>
 </div>
-<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version fast1</footer>
-<script type="module" src="js/app.js?v=fast1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version song1</footer>
+<script type="module" src="js/app.js?v=song1"></script>
 </body>
 </html>
