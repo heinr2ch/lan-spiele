@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=name1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=cap1";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -94,7 +94,7 @@ function kreis(ctx, cx, cy, r, fuellung, rand, randBreite) {
 
 // ------------------------------------------------------------ Skript lesen
 export function skriptLesen(quelltext) {
-  const meta = { TITEL: "", HASHTAGS: "", BESCHREIBUNG: "" };
+  const meta = { TITEL: "", HASHTAGS: "", BESCHREIBUNG: "", CAPTION: "" };
   const szenen = [];
   let aktuell = null;
   for (const roh of quelltext.replace(/^﻿/, "").split(/\r?\n/)) {
@@ -106,7 +106,7 @@ export function skriptLesen(quelltext) {
       szenen.push(aktuell);
       continue;
     }
-    m = zeile.match(/^(TITEL|HASHTAGS|BESCHREIBUNG)\s*:\s*(.*)$/i);
+    m = zeile.match(/^(TITEL|HASHTAGS|BESCHREIBUNG|CAPTION)\s*:\s*(.*)$/i);
     if (m && !aktuell) { meta[m[1].toUpperCase()] = m[2].trim(); continue; }
     if (!aktuell) continue;
     m = zeile.match(/^SPRICH\s*:\s*(.*)$/i);

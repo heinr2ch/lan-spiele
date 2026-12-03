@@ -14,7 +14,7 @@
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "name1";
+  var V = "cap1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=name1">
+<link rel="stylesheet" href="css/style.css?v=cap1">
 </head>
 <body>
 <header>
@@ -96,6 +96,7 @@
           <li><code>[kommentar: Frage an die Zuschauer]</code> Aufruf zum Kommentieren – gehört direkt vor den Schluss</li>
           <li><code>[schluss]</code> Abschluss mit Stempel und Liken/Teilen/Folgen</li>
         </ul>
+        <p>Oben im Skript: <code>TITEL:</code> (wird der Projektname), <code>CAPTION:</code> (Text für TikTok, gern mit Emojis, <code>|</code> = neue Zeile) und <code>HASHTAGS:</code>. Fehlt die Caption, baut der Maker sie selbst – mit Emojis und der Kommentar-Frage.</p>
         <p>Emojis 😊 gehen überall im Bild (in Untertiteln und bei der KI-Stimme werden sie weggelassen).</p>
         <p>Nur erfundene Namen, Nummern und Links verwenden.</p>
       </details>
@@ -174,10 +175,8 @@
       <a id="download" class="gross gruen zweit" hidden>Video herunterladen</a>
       <div id="hochladen" hidden>
         <h3>Zum Hochladen</h3>
-        <label>Titel</label>
-        <div class="kopierfeld"><textarea id="upTitel" rows="2" readonly></textarea><button data-kopie="upTitel" class="klein">Kopieren</button></div>
-        <label>Beschreibung</label>
-        <div class="kopierfeld"><textarea id="upText" rows="4" readonly></textarea><button data-kopie="upText" class="klein">Kopieren</button></div>
+        <label>Caption für TikTok</label>
+        <div class="kopierfeld"><textarea id="upCaption" rows="7" readonly></textarea><button data-kopie="upCaption" class="klein">Kopieren</button></div>
         <p class="klein-text">Beim Hochladen das KI-Label setzen, falls Szenen realistisch nachgestellt sind.</p>
       </div>
     </div>
@@ -268,7 +267,7 @@
     <video id="videoPlayer" controls playsinline></video>
   </div>
 </div>
-<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version name1</footer>
-<script type="module" src="js/app.js?v=name1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version cap1</footer>
+<script type="module" src="js/app.js?v=cap1"></script>
 </body>
 </html>

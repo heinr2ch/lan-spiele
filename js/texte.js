@@ -1,6 +1,6 @@
 // Texte zum Hochladen (Titel, Beschreibung, Hashtags, Sprechtext) aus einem Skript erzeugen.
-import { skriptLesen, vorlesetext } from "./render.js?v=name1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=name1";
+import { skriptLesen, vorlesetext } from "./render.js?v=cap1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=cap1";
 
 export function uploadTexte(skript, kanalId) {
   const k = KANAELE[kanalId] || KANAELE[STANDARD_KANAL];
@@ -11,10 +11,30 @@ export function uploadTexte(skript, kanalId) {
     titel: meta.TITEL || "",
     beschreibung: meta.BESCHREIBUNG || "",
     hashtags: tags,
-    text: [meta.BESCHREIBUNG, tags].filter(Boolean).join("\n\n"),
+    caption: captionBauen(meta, szenen, tags, kanalId),
     sprechtext: vorlesetext(szenen),
     woerter: vorlesetext(szenen).split(/\s+/).filter(Boolean).length,
   };
+}
+
+// TikTok-Caption: CAPTION aus dem Skript, sonst aus Titel, Beschreibung und Kommentar-Frage gebaut – mit Emojis
+const EMOJI = /\p{Extended_Pictographic}/u;
+function captionBauen(meta, szenen, tags, kanalId) {
+  const masche = kanalId === "masche";
+  const frage = szenen.find((s) => s.typ === "kommentar")?.titel || "";
+  let kern;
+  if (meta.CAPTION) kern = meta.CAPTION.replace(/\s*\|\s*/g, "\n");   // „|“ = neue Zeile
+  else {
+    const titel = meta.TITEL || szenen.find((s) => s.typ === "hook")?.zeilen?.[0] || "";
+    const teile = [];
+    if (titel) teile.push(EMOJI.test(titel) ? titel : `${masche ? "🚨" : "💰"} ${titel}`);
+    if (meta.BESCHREIBUNG) teile.push(`${masche ? "⚠️" : "💡"} ${meta.BESCHREIBUNG}`);
+    kern = teile.join("\n\n");
+  }
+  const cta = frage
+    ? `💬 ${frage} Schreib's in die Kommentare 👇`
+    : masche ? "📲 Schick das an jemanden, der es wissen muss 👇" : "📌 Speichern, damit du es nicht vergisst 👇";
+  return [kern, cta, tags].filter(Boolean).join("\n\n");
 }
 
 // Status eines Projekts: automatisch aus dem Fortschritt, „geplant“/„hochgeladen“ setzt man selbst

@@ -1,15 +1,15 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=name1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=name1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=name1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=name1";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=name1";
-import { Studio } from "./studio.js?v=name1";
-import * as P from "./projekte.js?v=name1";
-import * as S from "./sync.js?v=name1";
-import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=name1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=name1";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=name1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=name1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=cap1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=cap1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=cap1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=cap1";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=cap1";
+import { Studio } from "./studio.js?v=cap1";
+import * as P from "./projekte.js?v=cap1";
+import * as S from "./sync.js?v=cap1";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=cap1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=cap1";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=cap1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=cap1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -76,7 +76,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=name1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=cap1`);
   return r.text();
 }
 
@@ -605,8 +605,7 @@ async function exportFertig(blob, endung, meldung, problem) {
   }
 
   const texte = uploadTexte($("skript").value, EINSTELLUNGEN.id);
-  $("upTitel").value = texte.titel;
-  $("upText").value = texte.text;
+  $("upCaption").value = texte.caption;
   $("hochladen").hidden = false;
 }
 
@@ -626,6 +625,7 @@ Regeln:
 - Direkt vor [schluss] immer eine Szene [kommentar: …] mit einer kurzen Frage an die Zuschauer, passend zum Thema, die zum Kommentieren einlädt (z. B. „Hast du so was schon erlebt?“, „Wie machst du das?“, „Hast du was dazugelernt?“, „Wem schickst du das als Erstes?“). Jedes Skript eine andere Frage. SPRICH: die Frage + „Schreib's in die Kommentare.“
 - Abwechslung: In jedem Skript 1–2 der Bausteine quiz, checkliste, diagramm, bon, webseite oder kalender einbauen (wo es zum Thema passt) und nicht in jedem Skript dieselben nehmen. Auch die Reihenfolge der Szenen ruhig variieren.
 - Gern unterschiedliche Formate: „Richtig oder falsch?“ (Behauptung am Anfang, Auflösung später), „3 Fehler, die dich Geld kosten“, „Teuer gegen clever“, „Rechne mal mit“.
+- Oben im Skript: TITEL (kurz, wird der Projektname), CAPTION und HASHTAGS. Die CAPTION ist der Text für TikTok: 1–3 kurze Zeilen mit passenden Emojis (z. B. ${k.id === "masche" ? "🚨 ⚠️ 📲 🔒" : "💰 💡 📉 🛒"}), macht neugierig, verrät nicht alles. Zeilen mit „ | “ trennen. Keine Hashtags in die CAPTION.
 - Hashtags immer mit ${k.hashtag}
 - Jedes Skript in einen eigenen Codeblock
 

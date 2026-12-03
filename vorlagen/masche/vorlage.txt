@@ -5,8 +5,8 @@
 # SPRICH: = das, was du einsprichst (wird Untertitel).
 # Alle anderen Zeilen = das, was im Bild zu sehen ist.
 
-TITEL: Titel für YouTube und TikTok
-BESCHREIBUNG: Kurzer Beschreibungstext. Quelle: Verbraucherzentrale.
+TITEL: Kurzer Titel (wird der Projektname)
+CAPTION: 🚨 Diese SMS sieht echt aus | ⚠️ Klick bloß nicht auf den Link
 HASHTAGS: #betrug #abzocke #mascheerkannt #shorts
 
 # Großer Text zum Einstieg (der Bildtext wird auch gesprochen, wenn kein SPRICH da ist)

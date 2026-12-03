@@ -1,8 +1,8 @@
 // Projekt-Übersicht: alle Projekte aller Kanäle, Status, Texte zum Hochladen, Videos.
-import * as P from "./projekte.js?v=name1";
-import * as S from "./sync.js?v=name1";
-import { KANAELE } from "./kanaele.js?v=name1";
-import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=name1";
+import * as P from "./projekte.js?v=cap1";
+import * as S from "./sync.js?v=cap1";
+import { KANAELE } from "./kanaele.js?v=cap1";
+import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=cap1";
 
 const $ = (id) => document.getElementById(id);
 const html = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -104,8 +104,7 @@ function details(p, videos, status, texte) {
 
     <section class="pteil">
       <h3>Texte zum Hochladen</h3>
-      ${kopierFeld("Titel", texte.titel)}
-      ${kopierFeld("Beschreibung + Hashtags", texte.text, 4)}
+      ${kopierFeld("Caption für TikTok", texte.caption, 7)}
       <details><summary>Sprechtext (${texte.woerter} Wörter)</summary>${kopierFeld("Sprechtext", texte.sprechtext, 8)}</details>
       <details><summary>Ganzes Skript</summary>${kopierFeld("Skript", p.skript || "", 12)}</details>
     </section>

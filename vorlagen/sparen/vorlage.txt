@@ -3,8 +3,8 @@
 # SPRICH: = das, was du einsprichst (wird Untertitel).
 # Alle anderen Zeilen = das, was im Bild zu sehen ist.
 
-TITEL: Titel für TikTok und YouTube
-BESCHREIBUNG: Kurzer Beschreibungstext. Beispielzahlen, keine Finanzberatung.
+TITEL: Kurzer Titel (wird der Projektname)
+CAPTION: 💰 Das zahlst du jeden Monat zu viel | 💡 Mit einem Anruf holst du es dir zurück
 HASHTAGS: #sparen #geldsparen #spartipps #clevergespart #shorts
 
 # Großer Text zum Einstieg (mit Euro-Münze)
