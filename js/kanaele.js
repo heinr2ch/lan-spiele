@@ -8,8 +8,8 @@ export const KANAELE = {
     marke: "MASCHE ERKANNT",                 // Schriftzug oben im Video
     stempel: ["MASCHE", "ERKANNT"],          // Text im Stempel (2 Zeilen)
     hashtag: "#mascheerkannt",
-    handle: "@mascheerkannt",
-    hashtags: "#betrug #abzocke #mascheerkannt #verbraucherschutz #betrugsmasche #shorts",
+    handle: "@clevergespart",   // gemeinsamer Kanal: Masche erkannt ist eine Rubrik von Clever gespart
+    hashtags: "#betrug #abzocke #mascheerkannt #clevergespart #verbraucherschutz #betrugsmasche",
     schlusszeile: "Schick das jemandem, der es wissen muss.",
     akzent: "#e63946",                        // Markenfarbe
     hintergrund: ["#10121a", "#1e0c10"],      // Verlauf oben → unten
