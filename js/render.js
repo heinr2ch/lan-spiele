@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=insel1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=safe2";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -187,6 +187,14 @@ export function zeitplan(szenen, gesamt, puffer = 0.6, feste = null) {
 
 // ------------------------------------------------------------- Zeichnen
 let hgCache = null;
+// Sicherer Bereich: TikTok schneidet am iPhone links/rechts ca. 55 px ab und legt oben
+// Statusleiste + Suchleiste bis ca. y=225 drüber. Darum: Schriftzug darunter, Inhalt etwas kleiner.
+const MARKE_Y = 232;
+const INHALT_ZOOM = 0.86, INHALT_MITTE = 1010;
+function inhaltSkalieren(ctx) {
+  ctx.translate(B / 2, INHALT_MITTE); ctx.scale(INHALT_ZOOM, INHALT_ZOOM); ctx.translate(-B / 2, -INHALT_MITTE);
+}
+
 function hintergrund(ctx, muster = null) {
   if (!hgCache) {
     hgCache = document.createElement("canvas");
@@ -203,9 +211,8 @@ function hintergrund(ctx, muster = null) {
   font(ctx, "ExtraBold", 34);
   const t = EINSTELLUNGEN.marke;
   const x = (B - breite(ctx, t) - 34) / 2;
-  // unter der Dynamic Island / Kamera-Aussparung (die reicht im Vollbild bis ca. y=110)
-  kreis(ctx, x + 11, 157, 11, AKZENT());
-  text(ctx, t, x + 34, 138, WEISS);
+  kreis(ctx, x + 11, MARKE_Y + 19, 11, AKZENT());
+  text(ctx, t, x + 34, MARKE_Y, WEISS);
 }
 
 function warnsymbol(ctx, x, y, g, farbe = ROT, zeichenFarbe = WEISS) {
@@ -1331,6 +1338,7 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
   const stempelT = stempelP === abschnitt ? stempelZeit(abschnitt) : null;
   const stempelAlter = stempelT !== null ? t - stempelT : -1;
   ctx.save();
+  inhaltSkalieren(ctx);
   if (stempelAlter > 0.1 && stempelAlter < 0.45) {
     // kurzes Wackeln beim Aufschlag
     const st = (0.45 - stempelAlter) * 26;
@@ -1354,7 +1362,9 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
   if (stempelAlter >= 0) {
     // Bei Zahl und Vergleich unter den Inhalt, sonst mittig aufs Handy
     const [sy, sg] = { zahl: [1150, 0.85], vergleich: [1200, 0.75] }[s.typ] || [760, 1];
+    ctx.save(); inhaltSkalieren(ctx);
     stempel(ctx, B / 2, sy, stempelAlter, sg);
+    ctx.restore();
   }
   if (EINSTELLUNGEN.wasserzeichen && s.typ !== "schluss") wasserzeichen(ctx, t, abschnitt, animiert);
   if (!["hook", "schluss", "info"].includes(s.typ)) {
@@ -1368,7 +1378,7 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
 // Es wechselt alle paar Sekunden sanft die Höhe, damit man es nicht einfach wegschneiden kann.
 const WZ_TAKT = 9;            // Sekunden pro Position
 const WZ_ORTE = [760, 1180];  // Mitte des Schriftzugs (y)
-const WZ_X = 46;
+const WZ_X = 100;            // weit genug drin, damit TikTok es am iPhone nicht abschneidet
 
 export function wasserzeichen(ctx, t, abschnitt, animiert = true) {
   const text = EINSTELLUNGEN.handle;
@@ -1388,9 +1398,9 @@ export function wasserzeichen(ctx, t, abschnitt, animiert = true) {
   ctx.translate(WZ_X, y);
   ctx.rotate(-Math.PI / 2);
   ctx.textBaseline = "middle";
-  font(ctx, "Bold", 30);
+  font(ctx, "Bold", 27);
   const w = breite(ctx, text);
-  const h = 52, punkt = 18;
+  const h = 46, punkt = 16;
   const gesamt = 16 + punkt + 12 + w + 22;
   const x0 = -gesamt / 2;
   rr(ctx, x0, -h / 2, x0 + gesamt, h / 2, h / 2, "rgba(0,0,0,0.30)", "rgba(255,255,255,0.14)", 2);
