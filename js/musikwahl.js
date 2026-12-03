@@ -10,6 +10,12 @@
 //   Bossa Nova    ~92 BPM, warm/dunkel, gleichmäßig       → gemütlich, jazzig
 //   Synth Pop     ~129 BPM, hell, dicht komprimiert       → energisch, spannend, modern
 //   Funky         ~103 BPM, groovig                       → frech, selbstbewusst
+//   Hip-Hop Beat  ~96 BPM, Moll, mittel-dunkel            → cool, ernst
+//   Hymn to the Streets ~76/152 BPM, hell, Hip-Hop        → selbstbewusst, kraftvoll
+//   Happy Strings ~103 BPM, warme Zupf-Streicher, Dur     → fröhlich, herzlich
+//   Mousey        ~108 BPM, sehr dunkel, Moll, comichaft  → verschmitzt, schleichend
+//   Green Neon    ~112 BPM, hell, elektronisch            → modern, optimistisch
+//   Sneaky Quirky ~144 BPM, Moll, schelmisch              → schelmisch, „auf leisen Sohlen“
 
 // Stimmungs-Achsen (0..1)
 // spannung: Druck/Ernst · energie: Tempo/Antrieb · locker: entspannt-lässig
@@ -20,7 +26,7 @@ export const SONGS = [
     themen: /einkauf|supermarkt|stadt|bahn|ticket|alltag|miete|wohnung|handy/ },
   { id: "song:easy-baby", name: "Easy Baby", stimmung: "cool, leicht geheimnisvoll",
     w: { spannung: 0.6, energie: 0.45, locker: 0.65, verspielt: 0.4, froh: 0.25, warm: 0.3 },
-    themen: /versteckt|heimlich|kleingedruckt|falle|trick|abo|vertrag|gebühr/ },
+    themen: /versteckt|heimlich|kleingedruckt|trick|abo|vertrag|gebühr/ },
   { id: "song:little-tricks", name: "Little Tricks", stimmung: "verspielt, schlau",
     w: { spannung: 0.2, energie: 0.55, locker: 0.55, verspielt: 1, froh: 0.6, warm: 0.4 },
     themen: /trick|hack|quiz|wusstest|clever|kniff|regel/ },
@@ -39,6 +45,24 @@ export const SONGS = [
   { id: "song:funky", name: "Funky", stimmung: "frech, selbstbewusst",
     w: { spannung: 0.5, energie: 0.75, locker: 0.6, verspielt: 0.55, froh: 0.6, warm: 0.35 },
     themen: /abzocke|frech|dreist|fehler|reinfallen|tanken|auto|shop|rabatt|angebot/ },
+  { id: "song:hiphop-beat", name: "Hip-Hop Beat", stimmung: "cool, ernst",
+    w: { spannung: 0.65, energie: 0.5, locker: 0.55, verspielt: 0.2, froh: 0.15, warm: 0.25 },
+    themen: /polizei|anruf|bank|konto|geld weg|erpress|schulden/ },
+  { id: "song:hymn-streets", name: "Hymn to the Streets", stimmung: "selbstbewusst, kraftvoll",
+    w: { spannung: 0.45, energie: 0.85, locker: 0.4, verspielt: 0.25, froh: 0.5, warm: 0.2 },
+    themen: /ziel|motivation|durchziehen|challenge|no-spend|haushaltsbuch|disziplin|plan/ },
+  { id: "song:happy-strings", name: "Happy Strings", stimmung: "fröhlich, herzlich",
+    w: { spannung: 0.05, energie: 0.5, locker: 0.6, verspielt: 0.8, froh: 0.95, warm: 0.75 },
+    themen: /familie|kinder|basteln|selbst machen|adventskalender|oma|geschenk/ },
+  { id: "song:mousey", name: "Mousey", stimmung: "verschmitzt, schleichend",
+    w: { spannung: 0.45, energie: 0.4, locker: 0.45, verspielt: 1, froh: 0.4, warm: 0.4 },
+    themen: /heimlich|versteckt|kleingedruckt|kostenfalle|schleich|unbemerkt/ },
+  { id: "song:green-neon", name: "Green Neon", stimmung: "modern, optimistisch",
+    w: { spannung: 0.25, energie: 0.8, locker: 0.45, verspielt: 0.45, froh: 0.7, warm: 0.2 },
+    themen: /led|technik|refurbished|cashback|digital|laptop|elektro|smart/ },
+  { id: "song:sneaky-quirky", name: "Sneaky Quirky", stimmung: "schelmisch, auf leisen Sohlen",
+    w: { spannung: 0.7, energie: 0.6, locker: 0.3, verspielt: 0.9, froh: 0.25, warm: 0.15 },
+    themen: /betrüger|fake|gefälscht|gewinnspiel|trickser|reingelegt/ },
 ];
 
 const ACHSEN = ["spannung", "energie", "locker", "verspielt", "froh", "warm"];
