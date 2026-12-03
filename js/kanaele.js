@@ -16,7 +16,7 @@ export const KANAELE = {
     hookSymbol: "warnung",                    // Symbol über dem Einstiegstext
     stempelAuf: ["sms", "chat", "anruf", "mail", "webseite"], // auf welchen Szenen der Stempel landen darf
     jingle: "masche",
-    musik: "spannung",
+    musik: "song:synth-pop",
     titelWarnung: "Warnzeichen",
     titelTipp: "So schützt du dich",
     thema: "Betrugsmaschen erkennen und sich schützen",
@@ -37,7 +37,7 @@ export const KANAELE = {
     hookSymbol: "euro",
     stempelAuf: ["zahl", "vergleich"],
     jingle: "sparen",
-    musik: "ruhig",
+    musik: "song:city-stroll",
     titelWarnung: "Kostenfalle",
     titelTipp: "So sparst du",
     thema: "Spartipps für den Alltag und Geld sparen allgemein",

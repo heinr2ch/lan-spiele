@@ -311,3 +311,5 @@ body.vorschau-offen::after { content: ""; position: fixed; inset: 0; background:
 }
 body.vorschau-offen .rechts { z-index: 1001; }
 .vorschau-klick, .vorschau-klick:hover, .vorschau-klick:focus, .vorschau-klick:active { background: transparent !important; outline: none !important; box-shadow: none !important; border: 0 !important; }
+.musik-tipp { margin: 8px 0 4px; padding: 9px 12px; border-radius: 10px; background: rgba(255,230,60,.07); border: 1px solid rgba(255,230,60,.25); font-size: 13.5px; line-height: 1.45; }
+.musik-tipp button { margin-left: 6px; padding: 4px 10px; }

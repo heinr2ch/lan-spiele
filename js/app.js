@@ -1,15 +1,15 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=mix1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=mix1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=mix1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=mix1";
-import { musikRendern } from "./musik.js?v=mix1";
-import { Studio } from "./studio.js?v=mix1";
-import * as P from "./projekte.js?v=mix1";
-import * as S from "./sync.js?v=mix1";
-import { uploadTexte } from "./texte.js?v=mix1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=mix1";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=mix1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=mix1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=song2";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=song2";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=song2";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=song2";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=song2";
+import { Studio } from "./studio.js?v=song2";
+import * as P from "./projekte.js?v=song2";
+import * as S from "./sync.js?v=song2";
+import { uploadTexte } from "./texte.js?v=song2";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=song2";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=song2";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=song2";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -76,7 +76,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=mix1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=song2`);
   return r.text();
 }
 
@@ -109,6 +109,7 @@ function skriptAktualisieren() {
     }
     $("vorlesen").textContent = vorlesetext(szenen);
     if (studio) studio.teileSetzen(szenen);
+    musikEmpfehlung();
   } catch (e) {
     info.textContent = "Fehler im Skript: " + e.message;
     info.className = "info fehler";
@@ -207,14 +208,13 @@ async function musikVorbereiten() {
   const schluessel = wahl;
   if (schluessel === zustand.musikSchluessel && zustand.musik) return;
   if (wahl.startsWith("song:")) {   // fertige Songs aus dem Ordner musik/
-    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=mix1`);
+    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=song2`);
     if (!r.ok) throw new Error("Song nicht gefunden");
     zustand.musik = await dekodieren(new Blob([await r.arrayBuffer()], { type: "audio/mp4" }));
     zustand.musikSchluessel = schluessel;
     return;
   }
-  zustand.musik = await musikRendern(wahl, RATE);
-  zustand.musikSchluessel = schluessel;
+  zustand.musik = null;   // unbekannte Auswahl (z. B. alte, entfernte Musik)
 }
 
 async function tonVorbereiten() {
@@ -666,6 +666,7 @@ function projektSammeln() {
     name: $("projektName").value.trim() || "Ohne Namen",
     skript: $("skript").value,
     musikWahl: $("musikWahl").value,
+    musikManuell: !!zustand.projekt?.musikManuell,
     musikDatei: zustand.musikDateiInfo || null,
     einstellungen: einstellungenHolen(),
     stimme: zustand.stimmeRoh ? { ...zustand.stimmeRoh, feste: zustand.festeDauern } : null,
@@ -721,6 +722,10 @@ async function projektOeffnen(p) {
   $("skript").value = p.skript || "";
   einstellungenSetzen(p.einstellungen);
   $("musikWahl").value = p.musikWahl ?? EINSTELLUNGEN.musik;
+  if ($("musikWahl").value !== (p.musikWahl ?? EINSTELLUNGEN.musik)) {   // alte, entfernte Musik → neu empfehlen
+    $("musikWahl").value = EINSTELLUNGEN.musik; p.musikManuell = false;
+  }
+  zuletztSongsLaden(p.id);
   zustand.musikDateiInfo = p.musikDatei || null;
   zustand.musikDatei = null;
   if (p.musikDatei?.blob) {
@@ -828,6 +833,47 @@ async function videoAktion(aktion, id) {
   if (aktion === "loeschen" && confirm(`Video „${v.titel || v.name}“ löschen? Das geht nicht rückgängig.`)) {
     await P.videoLoeschen(id);
     videosAnzeigen();
+  }
+}
+
+// ---- Musik: Liste + Empfehlung nach Stimmung
+function musikListeBauen() {
+  const w = $("musikWahl");
+  w.innerHTML = `<option value="">Keine Musik</option>` +
+    SONGS.map((s) => `<option value="${s.id}">${s.name} – ${s.stimmung}</option>`).join("") +
+    `<option value="datei">Eigene Datei …</option>`;
+}
+
+let zuletztSongs = [];
+async function zuletztSongsLaden(ohneId) {
+  try {
+    const liste = (await P.projekteVonKanal(EINSTELLUNGEN.id))
+      .filter((p) => p.id !== ohneId && p.musikWahl)
+      .sort((a, b) => (b.geaendert || 0) - (a.geaendert || 0));
+    zuletztSongs = liste.slice(0, 4).map((p) => p.musikWahl);
+  } catch (e) { zuletztSongs = []; }
+  musikEmpfehlung();
+}
+
+// Empfiehlt einen Song zur Stimmung des Skripts und wählt ihn vor, solange nicht selbst gewählt wurde
+function musikEmpfehlung(erzwingen = false) {
+  const tipp = $("musikTipp");
+  const skript = $("skript").value;
+  if (!skript.trim()) { tipp.hidden = true; return; }
+  const { song, grund } = songEmpfehlen(skript, EINSTELLUNGEN.id, zustand.szenen || [], zuletztSongs);
+  const manuell = !!zustand.projekt?.musikManuell && !erzwingen;
+  const w = $("musikWahl");
+  if (!manuell && !laedt && w.value !== song.id && w.value !== "datei") {
+    w.value = song.id;
+    zustand.musikSchluessel = "";
+    $("musikDateiReihe").hidden = true;
+    spaeterSpeichern();
+  }
+  tipp.hidden = false;
+  if (w.value === song.id) {
+    tipp.innerHTML = `💡 <b>${song.name}</b> passt zur Stimmung des Skripts (${grund})${manuell ? "" : " – automatisch gewählt"}.`;
+  } else {
+    tipp.innerHTML = `💡 Empfehlung für dieses Skript: <b>${song.name}</b> (${song.stimmung}) – wirkt ${grund}. <button class="klein" data-tipp="1">Übernehmen</button>`;
   }
 }
 
@@ -1084,9 +1130,7 @@ function kanalOberflaeche() {
   document.documentElement.style.setProperty("--rot", k.akzent);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", k.hintergrund[0]);
   $("kanalWahl").value = k.id;
-  let m = null;
-  try { m = localStorage.getItem(speicherName("musik")); } catch (e) { /* egal */ }
-  $("musikWahl").value = m !== null ? m : k.musik;
+  $("musikWahl").value = k.musik;
   $("musikDateiReihe").hidden = $("musikWahl").value !== "datei";
 }
 
@@ -1104,6 +1148,7 @@ async function kanalWechseln(id, ersterStart = false) {
 
 // -------------------------------------------------------------------- Start
 async function start() {
+  musikListeBauen();
   if (IST_IOS && !navigator.standalone) $("iosTipp").hidden = false;
   await schriftenLaden("fonts/");
   // Kanal: aus Link (?kanal=sparen), sonst zuletzt benutzt
@@ -1165,7 +1210,15 @@ async function start() {
   $("musikWahl").addEventListener("change", () => {
     musikAnzeige();
     zustand.musikSchluessel = "";
-    try { localStorage.setItem(speicherName("musik"), $("musikWahl").value); } catch (e) { /* egal */ }
+    if (zustand.projekt) zustand.projekt.musikManuell = true;   // selbst gewählt → nicht mehr automatisch wechseln
+    musikEmpfehlung();
+  });
+  $("musikTipp").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-tipp]")?.dataset.tipp;
+    if (!a) return;
+    if (zustand.projekt) zustand.projekt.musikManuell = false;
+    musikEmpfehlung(true);
+    spaeterSpeichern();
   });
   $("btnMusikProbe").addEventListener("click", musikProbe);
   $("btnJingle").addEventListener("click", async () => {
