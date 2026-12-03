@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=cap1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=insel1";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -203,8 +203,9 @@ function hintergrund(ctx, muster = null) {
   font(ctx, "ExtraBold", 34);
   const t = EINSTELLUNGEN.marke;
   const x = (B - breite(ctx, t) - 34) / 2;
-  kreis(ctx, x + 11, 121, 11, AKZENT());
-  text(ctx, t, x + 34, 102, WEISS);
+  // unter der Dynamic Island / Kamera-Aussparung (die reicht im Vollbild bis ca. y=110)
+  kreis(ctx, x + 11, 157, 11, AKZENT());
+  text(ctx, t, x + 34, 138, WEISS);
 }
 
 function warnsymbol(ctx, x, y, g, farbe = ROT, zeichenFarbe = WEISS) {

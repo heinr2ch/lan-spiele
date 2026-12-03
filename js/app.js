@@ -1,15 +1,15 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=cap1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=cap1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=cap1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=cap1";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=cap1";
-import { Studio } from "./studio.js?v=cap1";
-import * as P from "./projekte.js?v=cap1";
-import * as S from "./sync.js?v=cap1";
-import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=cap1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=cap1";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=cap1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=cap1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=insel1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=insel1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=insel1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=insel1";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=insel1";
+import { Studio } from "./studio.js?v=insel1";
+import * as P from "./projekte.js?v=insel1";
+import * as S from "./sync.js?v=insel1";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=insel1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=insel1";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=insel1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=insel1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -76,7 +76,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=cap1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=insel1`);
   return r.text();
 }
 
