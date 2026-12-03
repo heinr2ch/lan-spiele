@@ -1,15 +1,15 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=musik3";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=musik3";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=musik3";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=musik3";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=musik3";
-import { Studio } from "./studio.js?v=musik3";
-import * as P from "./projekte.js?v=musik3";
-import * as S from "./sync.js?v=musik3";
-import { uploadTexte } from "./texte.js?v=musik3";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=musik3";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=musik3";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=musik3";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=name1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=name1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=name1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=name1";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=name1";
+import { Studio } from "./studio.js?v=name1";
+import * as P from "./projekte.js?v=name1";
+import * as S from "./sync.js?v=name1";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=name1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=name1";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=name1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=name1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -76,7 +76,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=musik3`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=name1`);
   return r.text();
 }
 
@@ -110,6 +110,11 @@ function skriptAktualisieren() {
     $("vorlesen").textContent = vorlesetext(szenen);
     if (studio) studio.teileSetzen(szenen);
     musikEmpfehlung();
+    // Projektname automatisch aus dem Skript (solange nicht selbst umbenannt)
+    if (zustand.projekt && !zustand.projekt.nameManuell) {
+      const auto = nameAusSkript(quelle);
+      if (auto && $("projektName").value !== auto) $("projektName").value = auto;
+    }
   } catch (e) {
     info.textContent = "Fehler im Skript: " + e.message;
     info.className = "info fehler";
@@ -674,6 +679,7 @@ function projektSammeln() {
     ...zustand.projekt,
     kanal: EINSTELLUNGEN.id,
     name: $("projektName").value.trim() || "Ohne Namen",
+    nameManuell: !!zustand.projekt?.nameManuell,
     skript: $("skript").value,
     musikWahl: $("musikWahl").value,
     musikManuell: !!zustand.projekt?.musikManuell,
@@ -727,7 +733,7 @@ async function projektOeffnen(p) {
   vorschauStop();
   zustand.projekt = p;
   try { localStorage.setItem(letzterSchluessel(), p.id); } catch (e) { /* egal */ }
-  $("projektName").value = p.name;
+  $("projektName").value = anzeigeName(p);
   pfadAnzeigen();
   $("skript").value = p.skript || "";
   einstellungenSetzen(p.einstellungen);
@@ -756,12 +762,10 @@ async function projektOeffnen(p) {
 
 async function projektNeu({ name, ordner = "", skript = "" } = {}) {
   await jetztSpeichern();
-  if (!name) {
-    name = prompt("Name für das neue Projekt:", `Video ${new Date().toLocaleDateString("de-DE")}`);
-    if (name === null) return;
-  }
+  // Kein Namens-Fenster mehr: der Name kommt automatisch aus dem Skript
   const p = {
-    id: P.neueId(), kanal: EINSTELLUNGEN.id, name: name.trim() || "Neues Projekt", ordner,
+    id: P.neueId(), kanal: EINSTELLUNGEN.id, name: (name || "").trim() || nameAusSkript(skript) || "Neues Projekt",
+    nameManuell: !!(name && name.trim()), ordner,
     erstellt: Date.now(), skript, musikWahl: EINSTELLUNGEN.musik, einstellungen: null, stimme: null, takes: [],
   };
   await P.projektSpeichern(p);
@@ -1006,7 +1010,7 @@ async function projekteAnzeigen() {
     ${liste.filter((p) => (p.ordner || "") === o).map((p) => `
       <div class="projekt-zeile ${p.id === zustand.projekt?.id ? "aktuell" : ""}" data-id="${p.id}">
         <div class="infos">
-          <div class="name">${html(p.name)}</div>
+          <div class="name">${html(anzeigeName(p))}</div>
           <div class="meta">geändert ${datumText(p.geaendert || p.erstellt)} · ${anzahl[p.id]} Video${anzahl[p.id] === 1 ? "" : "s"}${p.stimme ? " · Stimme ✓" : ""}</div>
         </div>
         <div class="zeile-knoepfe">
@@ -1037,10 +1041,11 @@ async function projektAktion(aktion, id) {
   if (!p) return;
   if (aktion === "oeffnen") { await jetztSpeichern(); await projektOeffnen(p); $("projekteFenster").hidden = true; return; }
   if (aktion === "umbenennen") {
-    const n = prompt("Neuer Name:", p.name);
-    if (n === null || !n.trim()) return;
-    p.name = n.trim();
-    if (istAktuell) $("projektName").value = p.name;
+    const n = prompt("Neuer Name (leer lassen = automatisch aus dem Skript):", anzeigeName(p));
+    if (n === null) return;
+    p.name = n.trim() || anzeigeName({ ...p, nameManuell: false });
+    p.nameManuell = !!n.trim();
+    if (istAktuell) { $("projektName").value = p.name; zustand.projekt.nameManuell = p.nameManuell; }
   }
   if (aktion === "ordner") {
     const o = await ordnerFragen(p.ordner || "");
@@ -1091,7 +1096,11 @@ async function projektDateiLaden(datei) {
 }
 
 function projektKnoepfeVerbinden() {
-  $("projektName").addEventListener("input", () => { spaeterSpeichern(); });
+  $("projektName").addEventListener("input", () => {
+    if (zustand.projekt) zustand.projekt.nameManuell = !!$("projektName").value.trim();   // leer = wieder automatisch
+    spaeterSpeichern();
+  });
+  $("projektName").addEventListener("change", () => { if (!$("projektName").value.trim()) skriptAktualisieren(); });
   $("btnProjekte").addEventListener("click", projekteAnzeigen);
   $("btnNeu").addEventListener("click", () => projektNeu());
   $("btnNeu2").addEventListener("click", () => projektNeu());

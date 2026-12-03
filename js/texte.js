@@ -1,6 +1,6 @@
 // Texte zum Hochladen (Titel, Beschreibung, Hashtags, Sprechtext) aus einem Skript erzeugen.
-import { skriptLesen, vorlesetext } from "./render.js?v=musik3";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=musik3";
+import { skriptLesen, vorlesetext } from "./render.js?v=name1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=name1";
 
 export function uploadTexte(skript, kanalId) {
   const k = KANAELE[kanalId] || KANAELE[STANDARD_KANAL];
@@ -34,3 +34,16 @@ export function projektStatus(p, videoAnzahl) {
   if (p.stimme || (p.takes || []).length) return "eingesprochen";
   return "entwurf";
 }
+
+// Projektname aus dem Skript: Titel (ohne Emojis), sonst der Einstiegssatz
+export function nameAusSkript(skript) {
+  if (!skript || !skript.trim()) return "";
+  const { meta, szenen } = skriptLesen(skript);
+  let n = meta.TITEL || szenen.find((s) => s.typ === "hook")?.zeilen?.[0] || szenen[0]?.titel || "";
+  n = n.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").trim().replace(/[.:;,–-]+$/, "").trim();
+  if (n.length > 60) n = n.slice(0, 57).replace(/\s+\S*$/, "") + " …";
+  return n;
+}
+
+// Name, der angezeigt wird: selbst vergebener Name oder automatisch aus dem Skript
+export const anzeigeName = (p) => (p.nameManuell ? p.name : nameAusSkript(p.skript) || p.name || "Neues Projekt");

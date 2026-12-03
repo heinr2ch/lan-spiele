@@ -1,8 +1,8 @@
 // Projekt-Übersicht: alle Projekte aller Kanäle, Status, Texte zum Hochladen, Videos.
-import * as P from "./projekte.js?v=musik3";
-import * as S from "./sync.js?v=musik3";
-import { KANAELE } from "./kanaele.js?v=musik3";
-import { uploadTexte, STATUS, projektStatus } from "./texte.js?v=musik3";
+import * as P from "./projekte.js?v=name1";
+import * as S from "./sync.js?v=name1";
+import { KANAELE } from "./kanaele.js?v=name1";
+import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=name1";
 
 const $ = (id) => document.getElementById(id);
 const html = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -20,7 +20,7 @@ async function laden() {
   const videos = await P.alleVideos();
   daten = projekte.map((p) => {
     const vs = videos.filter((v) => v.projektId === p.id).sort((a, b) => b.erstellt - a.erstellt);
-    return { p, videos: vs, status: projektStatus(p, vs.length), texte: uploadTexte(p.skript, p.kanal) };
+    return { p, name: anzeigeName(p), videos: vs, status: projektStatus(p, vs.length), texte: uploadTexte(p.skript, p.kanal) };
   });
   zeichnen();
 }
@@ -30,7 +30,7 @@ function gefiltert() {
   const k = $("filterKanal").value;
   const q = $("suche").value.trim().toLowerCase();
   let l = daten.filter((d) => (!k || d.p.kanal === k));
-  if (q) l = l.filter((d) => [d.p.name, d.p.ordner, d.texte.titel, d.p.skript].join(" ").toLowerCase().includes(q));
+  if (q) l = l.filter((d) => [d.name, d.p.ordner, d.texte.titel, d.p.skript].join(" ").toLowerCase().includes(q));
   return l;
 }
 
@@ -44,7 +44,7 @@ function zeichnen() {
   let l = statusFilter ? basis.filter((d) => d.status === statusFilter) : basis;
   const sort = $("sortierung").value;
   l = [...l].sort((a, b) =>
-    sort === "name" ? a.p.name.localeCompare(b.p.name, "de")
+    sort === "name" ? a.name.localeCompare(b.name, "de")
     : sort === "erstellt" ? (b.p.erstellt || 0) - (a.p.erstellt || 0)
     : sort === "status" ? STATUS[a.status].nr - STATUS[b.status].nr || (b.p.geaendert || 0) - (a.p.geaendert || 0)
     : (b.p.geaendert || 0) - (a.p.geaendert || 0));
@@ -52,7 +52,7 @@ function zeichnen() {
   $("liste").innerHTML = l.length ? l.map(karte).join("") : `<div class="leer">Keine Projekte gefunden.</div>`;
 }
 
-function karte({ p, videos, status, texte }) {
+function karte({ p, name, videos, status, texte }) {
   const s = STATUS[status];
   const k = KANAELE[p.kanal];
   const v = p.veroeffentlichung || {};
@@ -68,8 +68,8 @@ function karte({ p, videos, status, texte }) {
           <span class="kanal-tag">${html(k?.name || p.kanal)}</span>
           ${p.ordner ? `<span class="ordner-tag">📁 ${html(p.ordner)}</span>` : ""}
         </div>
-        <div class="pname">${html(p.name)}</div>
-        <div class="ptitel">${html(texte.titel || "Noch kein Titel im Skript")}</div>
+        <div class="pname">${html(name)}</div>
+        ${texte.titel && texte.titel.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, "").trim() !== name ? `<div class="ptitel">${html(texte.titel)}</div>` : texte.titel ? "" : `<div class="ptitel">Noch kein Skript</div>`}
         <div class="pmeta">${statusZeile ? `<b>${statusZeile}</b> · ` : ""}geändert ${datum(p.geaendert || p.erstellt)} · ${videos.length} Video${videos.length === 1 ? "" : "s"} · ${texte.woerter} Wörter</div>
       </div>
       <span class="pfeil">${auf ? "▲" : "▼"}</span>
@@ -167,7 +167,7 @@ $("liste").addEventListener("click", async (e) => {
     d.p.veroeffentlichung = wert ? { ...alt, stufe: wert, zeit: wert === "hochgeladen" ? (alt.zeit && alt.zeit <= Date.now() ? alt.zeit : Date.now()) : (alt.zeit && alt.zeit > Date.now() ? alt.zeit : null) } : null;
     await speichern(d.p);
   }
-  if (a === "loeschen" && confirm(`Projekt „${d.p.name}“ mit allen Videos löschen? Das geht nicht rückgängig.`)) {
+  if (a === "loeschen" && confirm(`Projekt „${d.name}“ mit allen Videos löschen? Das geht nicht rückgängig.`)) {
     await P.projektLoeschen(id);
     offen.delete(id);
     await laden(); syncPlanen();
