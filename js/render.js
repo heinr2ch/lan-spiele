@@ -6,13 +6,14 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=song1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=wz1";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
   ...KANAELE[STANDARD_KANAL],
   stempelAn: true,
   cta: true,          // Liken / Teilen / Folgen am Ende
+  wasserzeichen: true,
 };
 
 export function kanalSetzen(id) {
@@ -897,10 +898,52 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
     const [sy, sg] = { zahl: [1150, 0.85], vergleich: [1200, 0.75] }[s.typ] || [760, 1];
     stempel(ctx, B / 2, sy, stempelAlter, sg);
   }
+  if (EINSTELLUNGEN.wasserzeichen && s.typ !== "schluss") wasserzeichen(ctx, t, abschnitt, animiert);
   if (!["hook", "schluss", "info"].includes(s.typ)) {
     const teil = abschnitt.teile.find((x) => t < x.start + x.dauer) || abschnitt.teile[abschnitt.teile.length - 1];
     if (teil) untertitel(ctx, teil.text, animiert ? t - teil.start : 1);
   }
+}
+
+// ------------------------------------------------------------ Wasserzeichen
+// Kleines @Handle senkrecht am linken Rand (dort liegen weder Inhalte noch TikTok-Knöpfe).
+// Es wechselt alle paar Sekunden sanft die Höhe, damit man es nicht einfach wegschneiden kann.
+const WZ_TAKT = 9;            // Sekunden pro Position
+const WZ_ORTE = [760, 1180];  // Mitte des Schriftzugs (y)
+const WZ_X = 46;
+
+export function wasserzeichen(ctx, t, abschnitt, animiert = true) {
+  const text = EINSTELLUNGEN.handle;
+  if (!text) return;
+  let alpha = 1;
+  let y = WZ_ORTE[0];
+  if (animiert) {
+    const runde = Math.floor(t / WZ_TAKT);
+    const imTakt = t - runde * WZ_TAKT;
+    y = WZ_ORTE[runde % WZ_ORTE.length];
+    alpha = Math.min(klemmen(imTakt / 0.6), klemmen((WZ_TAKT - imTakt) / 0.6));   // weich ein- und ausblenden
+    if (t < 0.6) alpha = 1;   // erstes Bild (Vorschaubild) schon mit Wasserzeichen
+  }
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.72;
+  ctx.translate(WZ_X, y);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = "middle";
+  font(ctx, "Bold", 30);
+  const w = breite(ctx, text);
+  const h = 52, punkt = 18;
+  const gesamt = 16 + punkt + 12 + w + 22;
+  const x0 = -gesamt / 2;
+  rr(ctx, x0, -h / 2, x0 + gesamt, h / 2, h / 2, "rgba(0,0,0,0.30)", "rgba(255,255,255,0.14)", 2);
+  // kleines Marken-Symbol: Kreis in der Akzentfarbe mit Glanzpunkt
+  ctx.fillStyle = AKZENT();
+  ctx.beginPath(); ctx.arc(x0 + 16 + punkt / 2, 0, punkt / 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.beginPath(); ctx.arc(x0 + 16 + punkt / 2 - 3, -3, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(text, x0 + 16 + punkt + 12, 2);
+  ctx.restore();
 }
 
 // ------------------------------------------------------------ Sound-Ereignisse

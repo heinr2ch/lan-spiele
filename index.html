@@ -14,7 +14,7 @@
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "song1";
+  var V = "wz1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=song1">
+<link rel="stylesheet" href="css/style.css?v=wz1">
 </head>
 <body>
 <header>
@@ -131,6 +131,7 @@
         <label class="schalter"><input id="sfxAn" type="checkbox" checked> Soundeffekte</label>
         <label class="schalter"><input id="stempelAn" type="checkbox" checked> Stempel</label>
         <label class="schalter"><input id="ctaAn" type="checkbox" checked> Liken/Teilen/Folgen</label>
+        <label class="schalter"><input id="wasserzeichenAn" type="checkbox" checked> Wasserzeichen</label>
       </div>
       <div class="reihe">
         <label for="sfxLaut">Effekte</label>
@@ -262,7 +263,7 @@
     <video id="videoPlayer" controls playsinline></video>
   </div>
 </div>
-<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version song1</footer>
-<script type="module" src="js/app.js?v=song1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version wz1</footer>
+<script type="module" src="js/app.js?v=wz1"></script>
 </body>
 </html>

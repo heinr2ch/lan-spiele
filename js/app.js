@@ -1,14 +1,14 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=song1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=song1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=song1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=song1";
-import { musikRendern } from "./musik.js?v=song1";
-import { Studio } from "./studio.js?v=song1";
-import * as P from "./projekte.js?v=song1";
-import * as S from "./sync.js?v=song1";
-import { uploadTexte } from "./texte.js?v=song1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=song1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=song1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=wz1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=wz1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=wz1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=wz1";
+import { musikRendern } from "./musik.js?v=wz1";
+import { Studio } from "./studio.js?v=wz1";
+import * as P from "./projekte.js?v=wz1";
+import * as S from "./sync.js?v=wz1";
+import { uploadTexte } from "./texte.js?v=wz1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=wz1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=wz1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -74,7 +74,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=song1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=wz1`);
   return r.text();
 }
 
@@ -201,7 +201,7 @@ async function musikVorbereiten() {
   const schluessel = wahl;
   if (schluessel === zustand.musikSchluessel && zustand.musik) return;
   if (wahl.startsWith("song:")) {   // fertige Songs aus dem Ordner musik/
-    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=song1`);
+    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=wz1`);
     if (!r.ok) throw new Error("Song nicht gefunden");
     zustand.musik = await dekodieren(new Blob([await r.arrayBuffer()], { type: "audio/mp4" }));
     zustand.musikSchluessel = schluessel;
@@ -598,7 +598,7 @@ function status(text, art = "") { $("speicherStatus").textContent = text; $("spe
 
 function einstellungenHolen() {
   return {
-    anim: $("animAn").checked, sfx: $("sfxAn").checked, stempel: $("stempelAn").checked, cta: $("ctaAn").checked,
+    anim: $("animAn").checked, sfx: $("sfxAn").checked, stempel: $("stempelAn").checked, cta: $("ctaAn").checked, wasserzeichen: $("wasserzeichenAn").checked,
     sfxLaut: $("sfxLaut").value, musikLaut: $("musikLaut").value, kiStimme: $("kiStimme").value,
     stimmfilter: studio ? studio.filterHolen() : undefined,
   };
@@ -609,6 +609,7 @@ function einstellungenSetzen(e) {
   $("animAn").checked = e.anim !== false; $("sfxAn").checked = e.sfx !== false;
   $("stempelAn").checked = e.stempel !== false; $("ctaAn").checked = e.cta !== false;
   EINSTELLUNGEN.stempelAn = $("stempelAn").checked; EINSTELLUNGEN.cta = $("ctaAn").checked;
+  $("wasserzeichenAn").checked = e.wasserzeichen !== false; EINSTELLUNGEN.wasserzeichen = $("wasserzeichenAn").checked;
   if (e.sfxLaut) $("sfxLaut").value = e.sfxLaut;
   if (e.musikLaut) $("musikLaut").value = e.musikLaut;
   if (studio) studio.filterSetzen(e.stimmfilter);
@@ -1028,7 +1029,7 @@ function projektKnoepfeVerbinden() {
   $("btnVideoZu").addEventListener("click", videoZu);
   $("videoFenster").addEventListener("click", (e) => { if (e.target.id === "videoFenster") videoZu(); });
   // Einstellungen → automatisch speichern
-  for (const id of ["animAn", "sfxAn", "stempelAn", "ctaAn", "musikWahl", "kiStimme"]) $(id).addEventListener("change", spaeterSpeichern);
+  for (const id of ["animAn", "sfxAn", "stempelAn", "ctaAn", "wasserzeichenAn", "musikWahl", "kiStimme"]) $(id).addEventListener("change", spaeterSpeichern);
   for (const id of ["sfxLaut", "musikLaut"]) $(id).addEventListener("input", spaeterSpeichern);
   document.addEventListener("visibilitychange", () => { if (document.hidden) jetztSpeichern(); });
   window.addEventListener("pagehide", () => jetztSpeichern());
@@ -1137,6 +1138,10 @@ async function start() {
     q.onended = () => ac.close();
   });
   $("animAn").addEventListener("change", () => zeichnen(zustand.vorschauZeit));
+  $("wasserzeichenAn").addEventListener("change", () => {
+    EINSTELLUNGEN.wasserzeichen = $("wasserzeichenAn").checked;
+    zeichnen(zustand.vorschauZeit);
+  });
   $("ctaAn").addEventListener("change", () => {
     EINSTELLUNGEN.cta = $("ctaAn").checked;
     zustand.sfxSchluessel = "";

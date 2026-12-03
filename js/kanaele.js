@@ -8,6 +8,7 @@ export const KANAELE = {
     marke: "MASCHE ERKANNT",                 // Schriftzug oben im Video
     stempel: ["MASCHE", "ERKANNT"],          // Text im Stempel (2 Zeilen)
     hashtag: "#mascheerkannt",
+    handle: "@mascheerkannt",
     hashtags: "#betrug #abzocke #mascheerkannt #verbraucherschutz #betrugsmasche #shorts",
     schlusszeile: "Schick das jemandem, der es wissen muss.",
     akzent: "#e63946",                        // Markenfarbe
@@ -28,6 +29,7 @@ export const KANAELE = {
     marke: "CLEVER GESPART",
     stempel: ["CLEVER", "GESPART"],
     hashtag: "#clevergespart",
+    handle: "@clevergespart",
     hashtags: "#sparen #geldsparen #spartipps #finanzen #clevergespart #shorts",
     schlusszeile: "Schick das jemandem, der sparen will.",
     akzent: "#22c55e",
