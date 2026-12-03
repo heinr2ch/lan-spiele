@@ -1,6 +1,6 @@
 // Texte zum Hochladen (Titel, Beschreibung, Hashtags, Sprechtext) aus einem Skript erzeugen.
-import { skriptLesen, vorlesetext } from "./render.js?v=bau1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=bau1";
+import { skriptLesen, vorlesetext } from "./render.js?v=mix1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=mix1";
 
 export function uploadTexte(skript, kanalId) {
   const k = KANAELE[kanalId] || KANAELE[STANDARD_KANAL];

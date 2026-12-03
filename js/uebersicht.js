@@ -1,8 +1,8 @@
 // Projekt-Übersicht: alle Projekte aller Kanäle, Status, Texte zum Hochladen, Videos.
-import * as P from "./projekte.js?v=bau1";
-import * as S from "./sync.js?v=bau1";
-import { KANAELE } from "./kanaele.js?v=bau1";
-import { uploadTexte, STATUS, projektStatus } from "./texte.js?v=bau1";
+import * as P from "./projekte.js?v=mix1";
+import * as S from "./sync.js?v=mix1";
+import { KANAELE } from "./kanaele.js?v=mix1";
+import { uploadTexte, STATUS, projektStatus } from "./texte.js?v=mix1";
 
 const $ = (id) => document.getElementById(id);
 const html = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

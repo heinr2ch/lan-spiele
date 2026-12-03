@@ -1,8 +1,8 @@
 // Voice-Studio: Skript in Teile zerlegen, jeden Teil einzeln aufnehmen,
 // Live-Spektrum + Pegel, Countdown, Probehören, Wellenform. Läuft komplett im Browser.
 
-import { dekodieren, zuschneiden, RATE, stimmeFiltern, FILTER_VORLAGEN, audioModus } from "./audio.js?v=bau1";
-import { zusammenfuegen, wavKodieren } from "./tts.js?v=bau1";
+import { dekodieren, zuschneiden, RATE, stimmeFiltern, FILTER_VORLAGEN, audioModus } from "./audio.js?v=mix1";
+import { zusammenfuegen, wavKodieren } from "./tts.js?v=mix1";
 
 const REGLER = [
   ["bass", "Bass", "dünn", "voll"],
@@ -133,7 +133,12 @@ export class Studio {
   // Skript-Teile setzen; bereits aufgenommene Teile mit gleichem Text bleiben erhalten
   teileSetzen(szenen) {
     const alt = new Map([...this.vorrat, ...this.teile.filter((t) => t.take).map((t) => [t.text, t.take])]);
-    this.teile = szenen.filter((s) => s.sprechtext).map((s) => ({ text: s.sprechtext, typ: s.typ, take: alt.get(s.sprechtext) || null }));
+    const neu = szenen.filter((s) => s.sprechtext);
+    // Der Schluss-Satz ist in jedem Skript gleich – er soll trotzdem für jedes Video neu eingesprochen werden.
+    // Er wird nur übernommen, wenn es dasselbe Skript ist (also auch andere Teile schon aufgenommen sind).
+    const gleichesSkript = neu.some((s) => s.typ !== "schluss" && alt.has(s.sprechtext));
+    this.teile = neu.map((s) => ({ text: s.sprechtext, typ: s.typ,
+      take: s.typ === "schluss" && !gleichesSkript ? null : alt.get(s.sprechtext) || null }));
     this.aktiv = Math.min(this.aktiv, Math.max(0, this.teile.length - 1));
     this.zeichneListe();
   }

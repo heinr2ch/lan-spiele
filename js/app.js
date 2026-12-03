@@ -1,14 +1,15 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=bau1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=bau1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=bau1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=bau1";
-import { musikRendern } from "./musik.js?v=bau1";
-import { Studio } from "./studio.js?v=bau1";
-import * as P from "./projekte.js?v=bau1";
-import * as S from "./sync.js?v=bau1";
-import { uploadTexte } from "./texte.js?v=bau1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=bau1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=bau1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=mix1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=mix1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=mix1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=mix1";
+import { musikRendern } from "./musik.js?v=mix1";
+import { Studio } from "./studio.js?v=mix1";
+import * as P from "./projekte.js?v=mix1";
+import * as S from "./sync.js?v=mix1";
+import { uploadTexte } from "./texte.js?v=mix1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=mix1";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=mix1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=mix1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -66,6 +67,7 @@ async function kopieren(text, feld) {
 
 let VORLAGE_TEXT = "";
 let studio = null;
+const mischpult = new Mischpult($("mischpult"), { onAenderung: () => spaeterSpeichern() });
 
 // ---------------------------------------------------------------- Speichern
 // Pro Kanal ein eigenes gespeichertes Skript (Masche erkannt behält den alten Speicherplatz)
@@ -74,7 +76,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=bau1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=mix1`);
   return r.text();
 }
 
@@ -152,6 +154,8 @@ function zeichnen(t) {
 let vorschauAudio = null;
 function vorschauStop() {
   zustand.spielt = false;
+  mischpult.trennen();
+  $("vorschauBox").classList.remove("spielt");
   $("btnPlay").textContent = "▶ Vorschau";
   if (vorschauAudio) { try { vorschauAudio.ctx.close(); } catch (e) { /* egal */ } vorschauAudio = null; }
 }
@@ -161,6 +165,7 @@ function vorschauStart() {
   const ab = zustand.vorschauZeit;
   zustand.spielt = true;
   $("btnPlay").textContent = "❚❚ Pause";
+  $("vorschauBox").classList.add("spielt");
   // AudioContext sofort anlegen (iPhone erlaubt Ton nur direkt nach dem Tippen)
   const ac = neuerAudioContext();
   vorschauAudio = { ctx: ac };
@@ -170,7 +175,8 @@ function vorschauStart() {
     $("vorschauInfo").textContent = zustand.stimme ? "Vorschau mit deiner Stimme." : "Vorschau mit geschätzter Sprechzeit.";
     if (!zustand.spielt || vorschauAudio?.ctx !== ac) return;
     const t0 = ac.currentTime + 0.05;
-    tonAnschliessen(ac, ac.destination, t0, ab);
+    const { busse } = tonAnschliessen(ac, ac.destination, t0, ab, true);
+    mischpult.verbinden(busse);
     uhr = () => ab + Math.max(0, ac.currentTime - t0);
     requestAnimationFrame(schleife);
   });
@@ -201,7 +207,7 @@ async function musikVorbereiten() {
   const schluessel = wahl;
   if (schluessel === zustand.musikSchluessel && zustand.musik) return;
   if (wahl.startsWith("song:")) {   // fertige Songs aus dem Ordner musik/
-    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=bau1`);
+    const r = await fetch(`musik/${wahl.slice(5)}.m4a?v=mix1`);
     if (!r.ok) throw new Error("Song nicht gefunden");
     zustand.musik = await dekodieren(new Blob([await r.arrayBuffer()], { type: "audio/mp4" }));
     zustand.musikSchluessel = schluessel;
@@ -230,7 +236,7 @@ async function musikProbe() {
   const q = ac.createBufferSource(); q.buffer = zustand.musik;
   q.loop = true;
   if (zustand.musik.loopEnd) { q.loopStart = zustand.musik.loopStart; q.loopEnd = zustand.musik.loopEnd; }
-  const g = ac.createGain(); g.gain.value = Math.max(0.15, parseFloat($("musikLaut").value) * 2.5);
+  const g = ac.createGain(); g.gain.value = Math.max(0.15, mischpult.gain("musik") * 2.5) * Math.max(0.3, mischpult.gain("gesamt"));
   q.connect(g).connect(ac.destination);
   q.start(ac.currentTime + 0.05, 0);
   q.stop(ac.currentTime + 10);
@@ -238,19 +244,31 @@ async function musikProbe() {
 }
 
 // Stimme + Musik an ein Ziel anschließen (für Vorschau und Export)
-function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
+function tonAnschliessen(ac, ziel, startZeit, ab = 0, mitPegel = false) {
+  // Mischpult: jede Spur hat ihren Bus, alle laufen in den Gesamt-Bus
+  const busse = {};
+  const bus = (id, nach) => {
+    const g = ac.createGain();
+    g.gain.value = mischpult.gain(id);
+    g.connect(nach);
+    let analyser = null;
+    if (mitPegel) { analyser = ac.createAnalyser(); analyser.fftSize = 1024; g.connect(analyser); }
+    busse[id] = { gain: g, analyser };
+    return g;
+  };
+  const gesamt = bus("gesamt", ziel);
+  const stimmeBus = bus("stimme", gesamt), musikBus = bus("musik", gesamt), sfxBus = bus("sfx", gesamt);
+
   if (zustand.stimme) {
     const stimme = ac.createBufferSource();
     stimme.buffer = zustand.stimme;
-    stimme.connect(ziel);
+    stimme.connect(stimmeBus);
     stimme.start(startZeit, Math.min(ab, zustand.stimme.duration));
   }
   if (zustand.sfx && $("sfxAn").checked) {
     const fx = ac.createBufferSource();
     fx.buffer = zustand.sfx;
-    const g = ac.createGain();
-    g.gain.value = parseFloat($("sfxLaut").value);
-    fx.connect(g).connect(ziel);
+    fx.connect(sfxBus);
     fx.start(startZeit, Math.min(ab, zustand.sfx.duration));
   }
   const ende = startZeit + (zustand.laenge - ab);
@@ -264,17 +282,31 @@ function tonAnschliessen(ac, ziel, startZeit, ab = 0) {
       const ls = m.loopStart, le = m.loopEnd;
       versatz = ab < ls ? ab : ls + ((ab - ls) % (le - ls));
     }
+    // Ein- und Ausblenden
     const g = ac.createGain();
-    const laut = parseFloat($("musikLaut").value);
     g.gain.setValueAtTime(0, startZeit);
-    g.gain.linearRampToValueAtTime(laut, startZeit + 1);
-    g.gain.setValueAtTime(laut, Math.max(startZeit + 1, ende - 1));
+    g.gain.linearRampToValueAtTime(1, startZeit + 1);
+    g.gain.setValueAtTime(1, Math.max(startZeit + 1, ende - 1));
     g.gain.linearRampToValueAtTime(0, ende);
-    m.connect(g).connect(ziel);
+    // Ducking: Musik wird leiser, solange gesprochen wird
+    const duck = ac.createGain();
+    if (zustand.stimme && $("duckingAn").checked) {
+      const { fenster, an } = sprechZeiten(zustand.stimme);
+      const LEISE = 0.45;   // ca. −7 dB
+      let stand = -1;
+      for (let i = Math.floor(ab / fenster); i < an.length; i++) {
+        if (an[i] === stand) continue;
+        stand = an[i];
+        const t = startZeit + Math.max(0, i * fenster - ab);
+        if (i === Math.floor(ab / fenster)) duck.gain.setValueAtTime(stand ? LEISE : 1, startZeit);
+        else duck.gain.setTargetAtTime(stand ? LEISE : 1, t, stand ? 0.06 : 0.25);
+      }
+    }
+    m.connect(g).connect(duck).connect(musikBus);
     m.start(startZeit, versatz);
     m.stop(ende + 0.1);
   }
-  return { ende };
+  return { ende, busse };
 }
 
 // ------------------------------------------------------------------- Stimme
@@ -602,7 +634,7 @@ function status(text, art = "") { $("speicherStatus").textContent = text; $("spe
 function einstellungenHolen() {
   return {
     anim: $("animAn").checked, sfx: $("sfxAn").checked, stempel: $("stempelAn").checked, cta: $("ctaAn").checked, wasserzeichen: $("wasserzeichenAn").checked,
-    sfxLaut: $("sfxLaut").value, musikLaut: $("musikLaut").value, kiStimme: $("kiStimme").value,
+    mix: mischpult.holen(), ducking: $("duckingAn").checked, kiStimme: $("kiStimme").value,
     stimmfilter: studio ? studio.filterHolen() : undefined,
   };
 }
@@ -613,8 +645,12 @@ function einstellungenSetzen(e) {
   $("stempelAn").checked = e.stempel !== false; $("ctaAn").checked = e.cta !== false;
   EINSTELLUNGEN.stempelAn = $("stempelAn").checked; EINSTELLUNGEN.cta = $("ctaAn").checked;
   $("wasserzeichenAn").checked = e.wasserzeichen !== false; EINSTELLUNGEN.wasserzeichen = $("wasserzeichenAn").checked;
-  if (e.sfxLaut) $("sfxLaut").value = e.sfxLaut;
-  if (e.musikLaut) $("musikLaut").value = e.musikLaut;
+  if (e.mix) mischpult.setzen(e.mix);
+  else mischpult.setzen({ werte: {   // alte Projekte: frühere Regler übernehmen
+    musik: e.musikLaut != null ? linZuDb(parseFloat(e.musikLaut)) : undefined,
+    sfx: e.sfxLaut != null ? linZuDb(parseFloat(e.sfxLaut)) : undefined,
+  } });
+  $("duckingAn").checked = e.ducking !== false;
   if (studio) studio.filterSetzen(e.stimmfilter);
   if (e.kiStimme) {
     const sel = $("kiStimme");
@@ -1032,8 +1068,9 @@ function projektKnoepfeVerbinden() {
   $("btnVideoZu").addEventListener("click", videoZu);
   $("videoFenster").addEventListener("click", (e) => { if (e.target.id === "videoFenster") videoZu(); });
   // Einstellungen → automatisch speichern
-  for (const id of ["animAn", "sfxAn", "stempelAn", "ctaAn", "wasserzeichenAn", "musikWahl", "kiStimme"]) $(id).addEventListener("change", spaeterSpeichern);
-  for (const id of ["sfxLaut", "musikLaut"]) $(id).addEventListener("input", spaeterSpeichern);
+  for (const id of ["animAn", "sfxAn", "stempelAn", "ctaAn", "wasserzeichenAn", "duckingAn", "musikWahl", "kiStimme"]) $(id).addEventListener("change", spaeterSpeichern);
+  $("duckingAn").addEventListener("change", spaeterSpeichern);
+  $("mixZurueck").addEventListener("click", () => mischpult.zuruecksetzen());
   document.addEventListener("visibilitychange", () => { if (document.hidden) jetztSpeichern(); });
   window.addEventListener("pagehide", () => jetztSpeichern());
   P.dauerhaftAnfragen();
@@ -1135,7 +1172,7 @@ async function start() {
     const ac = neuerAudioContext();
     const puffer = await erkennungstonRendern(EINSTELLUNGEN.jingle, RATE);
     const q = ac.createBufferSource(); q.buffer = puffer;
-    const g = ac.createGain(); g.gain.value = Math.max(0.4, parseFloat($("sfxLaut").value));
+    const g = ac.createGain(); g.gain.value = Math.max(0.4, mischpult.gain("sfx"));
     q.connect(g).connect(ac.destination);
     q.start(ac.currentTime + 0.05);
     q.onended = () => ac.close();
@@ -1156,6 +1193,16 @@ async function start() {
     zeichnen(zustand.vorschauZeit);
   });
   $("btnPlay").addEventListener("click", () => (zustand.spielt ? vorschauStop() : vorschauStart()));
+  $("vorschauKlick").addEventListener("click", () => (zustand.spielt ? vorschauStop() : vorschauStart()));
+  const grossUmschalten = (an) => {
+    const box = $("vorschauBox");
+    an = an ?? !box.classList.contains("vollansicht");
+    box.classList.toggle("vollansicht", an);
+    document.body.classList.toggle("vorschau-offen", an);
+    $("btnGross").textContent = an ? "✕" : "⛶";
+  };
+  $("btnGross").addEventListener("click", (e) => { e.stopPropagation(); grossUmschalten(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("vorschauBox").classList.contains("vollansicht")) grossUmschalten(false); });
   $("zeitleiste").addEventListener("input", (e) => { vorschauStop(); zeichnen((e.target.value / 1000) * zustand.laenge); });
   $("btnExport").addEventListener("click", exportieren);
   $("teilen").addEventListener("click", async () => {
