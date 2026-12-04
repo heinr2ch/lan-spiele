@@ -1,0 +1,16 @@
+// Einstellungen für den TikTok-Dienst (Cloudflare Worker).
+// Cloudflare baut den Dienst bei jeder Änderung in diesem Ordner automatisch neu.
+// Geheime Schlüssel (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, NTFY_THEMA) stehen NICHT hier,
+// sondern nur in Cloudflare unter „Variables and Secrets“.
+{
+  "name": "videomaker-tiktok",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [{ "binding": "TIKTOK", "id": "18c76079acb74fc09aeda046bc040c31" }],
+  "vars": {
+    "ERLAUBTE_SEITE": "https://heinr2ch.github.io",
+    "GITHUB_NUTZER": "heinr2ch"
+  },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "observability": { "enabled": true }
+}

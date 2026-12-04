@@ -50,10 +50,11 @@ export default {
       if (pfad === "/videos") return json(await videos(env, url.searchParams.has("frisch")), 200, cors);
 
       // ab hier nur für dich (GitHub-Anmeldung aus dem Video-Maker)
-      if (["/entwurf", "/plan", "/test-hinweis"].includes(pfad)) {
+      if (["/entwurf", "/entwurf-log", "/plan", "/test-hinweis"].includes(pfad)) {
         await githubPruefen(req, env);
         if (pfad === "/entwurf" && req.method === "POST") return json(await entwurfHochladen(req, env), 200, cors);
         if (pfad === "/entwurf") return json(await entwurfStand(env, url.searchParams.get("id")), 200, cors);
+        if (pfad === "/entwurf-log") return json((await env.TIKTOK.get("uploads", "json")) || [], 200, cors);
         if (pfad === "/plan" && req.method === "POST") return json(await planSpeichern(req, env), 200, cors);
         if (pfad === "/test-hinweis") {
           await hinweis(env, "✅ Test vom Video-Maker", "So sehen die Hinweise aus, wenn ein geplantes Video nicht online gegangen ist.");
@@ -209,18 +210,39 @@ async function entwurfHochladen(req, env) {
     if (d.error?.code === "scope_not_authorized") f.message = "Für Entwürfe fehlt noch die Freigabe – bitte den TikTok-Dienst neu verbinden (/login).";
     throw f;
   }
-  const typ = req.headers.get("Content-Type") || "video/mp4";
-  for (let i = 0; i < anzahl; i++) {
-    const von = i * stueck;
-    const bis = i === anzahl - 1 ? groesse : von + stueck;
-    const up = await fetch(d.data.upload_url, {
-      method: "PUT",
-      headers: { "Content-Type": typ.split(";")[0], "Content-Range": `bytes ${von}-${bis - 1}/${groesse}` },
-      body: daten.slice(von, bis),
-    });
-    if (!up.ok && up.status !== 206) throw new Error(`Hochladen zu TikTok ging nicht (Teil ${i + 1}/${anzahl}, ${up.status}).`);
+  const typ = (req.headers.get("Content-Type") || "video/mp4").split(";")[0];
+  const log = { zeit: Date.now(), id: d.data.publish_id, groesse, teile: [] };
+  try {
+    for (let i = 0; i < anzahl; i++) {
+      const von = i * stueck;
+      const bis = i === anzahl - 1 ? groesse : von + stueck;
+      const letzter = i === anzahl - 1;
+      let status = 0, bereich = "", text = "";
+      for (let versuch = 1; versuch <= 4; versuch++) {      // bei Serverfehlern bis zu 4 Versuche
+        const up = await fetch(d.data.upload_url, {
+          method: "PUT",
+          headers: { "Content-Type": typ, "Content-Length": String(bis - von), "Content-Range": `bytes ${von}-${bis - 1}/${groesse}` },
+          body: new Uint8Array(daten, von, bis - von),
+        });
+        status = up.status; bereich = up.headers.get("Content-Range") || ""; text = (await up.text().catch(() => "")).slice(0, 200);
+        log.teile.push({ teil: i + 1, versuch, status, bereich, text });
+        if (status < 500) break;
+        await new Promise((ok) => setTimeout(ok, 1500 * versuch));
+      }
+      const erwartet = letzter ? 201 : 206;
+      if (status !== erwartet && !(letzter && status === 200)) {
+        throw new Error(`Hochladen zu TikTok ging nicht (Teil ${i + 1}/${anzahl}: ${status}${bereich ? ", " + bereich : ""}${text ? ", " + text : ""}).`);
+      }
+    }
+    log.ok = true;
+    return { ok: true, id: d.data.publish_id };
+  } catch (e) {
+    log.fehler = e.message;
+    throw e;
+  } finally {
+    const alt = (await env.TIKTOK.get("uploads", "json")) || [];
+    await env.TIKTOK.put("uploads", JSON.stringify([log, ...alt].slice(0, 20)));
   }
-  return { ok: true, id: d.data.publish_id };
 }
 
 async function entwurfStand(env, id) {
