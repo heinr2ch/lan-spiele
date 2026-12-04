@@ -351,7 +351,7 @@ async function anTikTok(knopf, vid, caption) {
     const v = await videoDatei(vid);
     const erg = await T.entwurfSenden(v.blob, (t) => (knopf.title = t));
     alert((erg === "fertig" ? "✅ Das Video ist in deiner TikTok-App angekommen" : "📤 Das Video ist unterwegs zu deiner TikTok-App")
-      + " (Benachrichtigungen / Posteingang).\n\nDie Caption ist kopiert – in TikTok einfügen, ein passendes Cover wählen und planen.");
+      + " – in TikTok unter Posteingang → Systembenachrichtigungen antippen, kurz warten.\n\nDie Caption ist kopiert – in TikTok einfügen, ein passendes Cover wählen und planen.");
   } catch (e) { alert("TikTok: " + e.message); }
   knopf.disabled = false; knopf.textContent = alt; knopf.title = "Als Entwurf in die TikTok-App schicken";
 }

@@ -885,7 +885,7 @@ async function entwurfSchicken(blobHolen, knopf, info) {
     const blob = await blobHolen();
     const erg = await T.entwurfSenden(blob, melden);
     text = (erg === "fertig" ? "✅ Ist in deiner TikTok-App angekommen" : "📤 Ist hochgeladen – TikTok verarbeitet es noch, gleich in der App nachsehen")
-      + " (Posteingang / Benachrichtigungen). Die Caption ist schon kopiert: in TikTok einfügen, passendes Cover wählen, planen – und danach hier auf der Projekte-Seite „Geplant“ mit Uhrzeit setzen.";
+      + " – in TikTok unter Posteingang → Systembenachrichtigungen antippen, kurz warten. Die Caption ist schon kopiert: in TikTok einfügen, passendes Cover wählen, planen – und danach hier auf der Projekte-Seite „Geplant“ mit Uhrzeit setzen.";
   } catch (e) { text = "⚠ TikTok: " + e.message; }
   if (info) { info.textContent = text; info.className = text.startsWith("⚠") ? "info fehler" : "info ok"; }
   else alert(text);
