@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=duell1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=duell2";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -749,8 +749,8 @@ function zeichneDuell(ctx, s, f, dauer) {
     ctx.restore();
   }
   // Stempel
-  stempel(ctx, x1 - 195, y1 + 262, lokal - z.s1, 0.55, ["ZU", "TEUER"], ROT);
-  stempel(ctx, x1 - 195, y2 + 262, lokal - z.s2, 0.55, ["CLEVER", "GEWÄHLT"], AKZENT());
+  stempel(ctx, x1 - 195, y1 + Math.min(262, h - 78), lokal - z.s1, 0.55, ["ZU", "TEUER"], ROT);
+  stempel(ctx, x1 - 195, y2 + Math.min(262, h - 78), lokal - z.s2, 0.55, ["CLEVER", "GEWÄHLT"], AKZENT());
   // Münzregen über dem Gewinner
   const mr = lokal - z.s2 - 0.1;
   if (mr > 0 && mr < 2) {

@@ -1,15 +1,15 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=duell1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=duell1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=duell1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=duell1";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=duell1";
-import { Studio } from "./studio.js?v=duell1";
-import * as P from "./projekte.js?v=duell1";
-import * as S from "./sync.js?v=duell1";
-import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=duell1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=duell1";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=duell1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=duell1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=duell2";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=duell2";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=duell2";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=duell2";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=duell2";
+import { Studio } from "./studio.js?v=duell2";
+import * as P from "./projekte.js?v=duell2";
+import * as S from "./sync.js?v=duell2";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=duell2";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=duell2";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=duell2";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=duell2";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -76,7 +76,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=duell1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=duell2`);
   return r.text();
 }
 
