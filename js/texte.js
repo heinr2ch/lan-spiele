@@ -1,6 +1,6 @@
 // Texte zum Hochladen (Titel, Beschreibung, Hashtags, Sprechtext) aus einem Skript erzeugen.
-import { skriptLesen, vorlesetext } from "./render.js?v=duell2";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=duell2";
+import { skriptLesen, vorlesetext } from "./render.js?v=tiktok1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=tiktok1";
 
 export function uploadTexte(skript, kanalId) {
   const k = KANAELE[kanalId] || KANAELE[STANDARD_KANAL];
@@ -39,18 +39,27 @@ function captionBauen(meta, szenen, tags, kanalId) {
 }
 
 // Status eines Projekts: automatisch aus dem Fortschritt, „geplant“/„hochgeladen“ setzt man selbst
+// oder kommt aus dem TikTok-Abgleich (js/tiktok.js).
 export const STATUS = {
   entwurf: { name: "Entwurf", farbe: "#6b7183", nr: 1 },
   eingesprochen: { name: "Eingesprochen", farbe: "#e0b400", nr: 2 },
   fertig: { name: "Video fertig", farbe: "#9b6bff", nr: 3 },
   geplant: { name: "Geplant", farbe: "#3d8bff", nr: 4 },
-  hochgeladen: { name: "Hochgeladen", farbe: "#2ec478", nr: 5 },
+  fehlt: { name: "Nicht auf TikTok", farbe: "#e63946", nr: 5 },
+  hochgeladen: { name: "Online", farbe: "#2ec478", nr: 6 },
 };
 
-export function projektStatus(p, videoAnzahl) {
+// tiktokAktiv: der TikTok-Abgleich hat gerade geklappt → eine verstrichene Planzeit ohne
+// gefundenes Video heißt dann „Nicht auf TikTok“ (statt einfach „Online“ anzunehmen).
+export function projektStatus(p, videoAnzahl, tiktokAktiv = false, kulanzMin = 30) {
   const v = p.veroeffentlichung;
+  if (v?.tiktokId) return "hochgeladen";
   if (v?.stufe === "hochgeladen") return "hochgeladen";
-  if (v?.stufe === "geplant") return v.zeit && v.zeit <= Date.now() ? "hochgeladen" : "geplant";
+  if (v?.stufe === "geplant") {
+    if (!v.zeit || v.zeit > Date.now()) return "geplant";
+    if (!tiktokAktiv) return "hochgeladen";
+    return Date.now() > v.zeit + kulanzMin * 60000 ? "fehlt" : "geplant";
+  }
   if (videoAnzahl > 0) return "fertig";
   if (p.stimme || (p.takes || []).length) return "eingesprochen";
   return "entwurf";

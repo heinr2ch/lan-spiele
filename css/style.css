@@ -313,3 +313,19 @@ body.vorschau-offen .rechts { z-index: 1001; }
 .vorschau-klick, .vorschau-klick:hover, .vorschau-klick:focus, .vorschau-klick:active { background: transparent !important; outline: none !important; box-shadow: none !important; border: 0 !important; }
 .musik-tipp { margin: 8px 0 4px; padding: 9px 12px; border-radius: 10px; background: rgba(255,230,60,.07); border: 1px solid rgba(255,230,60,.25); font-size: 13.5px; line-height: 1.45; }
 .musik-tipp button { margin-left: 6px; padding: 4px 10px; }
+
+/* TikTok-Abgleich */
+.tiktok-leiste:empty { display: none; }
+.tiktok-leiste { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: var(--karte); border: 1px solid var(--rand); font-size: 14px; }
+.tiktok-leiste .rot, .rot { color: #ff6b75; }
+.tt-box { display: flex; gap: 12px; align-items: flex-start; }
+.tt-box img, .tt-video img { width: 54px; height: 96px; object-fit: cover; border-radius: 8px; background: #000; flex: none; }
+.tt-knoepfe { display: flex; gap: 12px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.tt-knoepfe a, .tt-video a { color: var(--text); font-size: 13px; }
+.tiktok-ohne { margin-top: 18px; background: var(--karte); border: 1px solid var(--rand); border-radius: 14px; padding: 12px 14px; }
+.tiktok-ohne summary { cursor: pointer; font-weight: 700; }
+.tt-video { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--rand); flex-wrap: wrap; }
+.tt-video .infos { flex: 1; min-width: 160px; }
+.tt-video .name { font-weight: 600; }
+.tt-video .meta { color: var(--grau); font-size: 12px; margin-top: 2px; }
+.tt-video select { max-width: 260px; }

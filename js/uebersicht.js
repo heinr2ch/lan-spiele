@@ -1,8 +1,9 @@
 // Projekt-Übersicht: alle Projekte aller Kanäle, Status, Texte zum Hochladen, Videos.
-import * as P from "./projekte.js?v=duell2";
-import * as S from "./sync.js?v=duell2";
-import { KANAELE } from "./kanaele.js?v=duell2";
-import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=duell2";
+import * as P from "./projekte.js?v=tiktok1";
+import * as S from "./sync.js?v=tiktok1";
+import { KANAELE } from "./kanaele.js?v=tiktok1";
+import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=tiktok1";
+import * as T from "./tiktok.js?v=tiktok1";
 
 const $ = (id) => document.getElementById(id);
 const html = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -13,6 +14,9 @@ const zuLokal = (t) => { const d = new Date(t - new Date(t).getTimezoneOffset() 
 let daten = [];          // [{ p, videos, status, texte }]
 let statusFilter = "";
 const offen = new Set(); // aufgeklappte Projekte
+// TikTok-Abgleich: zustand = aus | laedt | ok | kein_dienst | nicht_verbunden | fehler
+let tt = { zustand: "aus", videos: [], treffer: new Map(), ohneProjekt: [] };
+const zahlFmt = (n) => n == null ? "–" : n.toLocaleString("de-DE");
 
 // ------------------------------------------------------------------ Laden
 async function laden() {
@@ -20,10 +24,126 @@ async function laden() {
   const videos = await P.alleVideos();
   daten = projekte.map((p) => {
     const vs = videos.filter((v) => v.projektId === p.id).sort((a, b) => b.erstellt - a.erstellt);
-    return { p, name: anzeigeName(p), videos: vs, status: projektStatus(p, vs.length), texte: uploadTexte(p.skript, p.kanal) };
+    return { p, name: anzeigeName(p), videos: vs, status: projektStatus(p, vs.length, tt.zustand === "ok", T.KULANZ_MIN), texte: uploadTexte(p.skript, p.kanal) };
   });
   zeichnen();
+  leisteZeichnen();
 }
+
+// ------------------------------------------------------------------ TikTok-Abgleich
+async function tiktokAbgleichen(frisch = false) {
+  if (!T.dienst()) { tt = { ...tt, zustand: "kein_dienst" }; leisteZeichnen(); return; }
+  tt = { ...tt, zustand: "laedt" };
+  leisteZeichnen();
+  try {
+    const r = await T.videosHolen(frisch);
+    tt = { ...tt, zustand: "ok", videos: r.videos || [], zeit: r.abgerufen || Date.now(), fehler: "" };
+    await tiktokZuordnen();
+  } catch (e) {
+    tt = { ...tt, zustand: ["kein_dienst", "nicht_verbunden"].includes(e.code) ? e.code : "fehler", fehler: e.message, treffer: new Map(), ohneProjekt: [] };
+  }
+  await laden();
+}
+
+// Videos den Projekten zuordnen und Treffer im Projekt speichern (wird mit den anderen Geräten abgeglichen)
+async function tiktokZuordnen() {
+  const projekte = await P.alleProjekte();
+  const eintraege = projekte.map((p) => {
+    const t = uploadTexte(p.skript, p.kanal);
+    const v = p.veroeffentlichung || {};
+    return { id: p.id, titel: t.titel, caption: t.caption, link: v.link, tiktokId: v.tiktokId, nicht: v.tiktokNicht || [] };
+  });
+  const { treffer, ohneProjekt } = T.zuordnen(eintraege, tt.videos);
+  tt.treffer = treffer;
+  tt.ohneProjekt = ohneProjekt;
+  let geaendert = 0;
+  for (const p of projekte) {
+    const vid = treffer.get(p.id);
+    if (!vid) continue;
+    const v = p.veroeffentlichung || {};
+    if (v.tiktokId === vid.id && v.link === vid.link && v.zeit === vid.zeit) continue;
+    p.veroeffentlichung = { ...v, stufe: "hochgeladen", zeit: vid.zeit, link: vid.link, tiktokId: vid.id };
+    await P.projektSpeichern(p);
+    geaendert++;
+  }
+  if (geaendert) syncPlanen();
+}
+
+function leisteZeichnen() {
+  const el = $("tiktokLeiste");
+  const z = tt.zustand;
+  if (z === "aus") { el.innerHTML = ""; return; }
+  if (z === "laedt") { el.innerHTML = `<span>🎵 TikTok wird abgeglichen …</span>`; return; }
+  if (z === "kein_dienst") {
+    el.innerHTML = `<span>🎵 Der TikTok-Abgleich ist noch nicht eingerichtet.</span><button class="klein" data-t="einrichten">Einrichten</button>`;
+    return;
+  }
+  if (z === "nicht_verbunden") {
+    el.innerHTML = `<span>🎵 Dein TikTok-Konto ist noch nicht verbunden.</span>
+      <a class="knopf-link klein haupt" href="${html(T.dienst())}/login" target="_blank" rel="noopener">Mit TikTok verbinden</a>
+      <button class="klein" data-t="neu">Danach hier tippen ↻</button>`;
+    return;
+  }
+  if (z === "fehler") {
+    el.innerHTML = `<span>⚠ TikTok-Abgleich ging nicht: ${html(tt.fehler)}</span><button class="klein" data-t="neu">Nochmal</button><button class="klein" data-t="einrichten">Adresse ändern</button>`;
+    return;
+  }
+  const fehlt = daten.filter((d) => d.status === "fehlt").length;
+  el.innerHTML = `<span>🎵 TikTok: <b>${tt.videos.length}</b> Video${tt.videos.length === 1 ? "" : "s"} online · <b>${tt.treffer.size}</b> zugeordnet`
+    + (fehlt ? ` · <b class="rot">${fehlt} nicht gefunden</b>` : "")
+    + ` · abgeglichen ${new Date(tt.zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span>
+    <button class="klein" data-t="neu" title="Jetzt neu abgleichen">↻</button>`;
+  ohneZeichnen();
+}
+
+// Videos, die auf TikTok sind, aber zu keinem Projekt passen – hier von Hand zuordnen
+function ohneZeichnen() {
+  const el = $("tiktokOhne");
+  // alte Videos von vor dem ersten Projekt (z. B. frühere Gaming-Videos) nicht anzeigen
+  const start = Math.min(...daten.map((d) => d.p.erstellt || Infinity)) - 7 * 86400000;
+  const liste = tt.ohneProjekt.filter((v) => v.zeit >= start);
+  if (tt.zustand !== "ok" || !liste.length) { el.innerHTML = ""; return; }
+  const frei = daten.filter((d) => !tt.treffer.has(d.p.id)).sort((a, b) => (b.p.geaendert || 0) - (a.p.geaendert || 0));
+  const auswahl = `<option value="">Projekt zuordnen …</option>` + frei.map((d) => `<option value="${d.p.id}">${html(d.name)} (${STATUS[d.status].name})</option>`).join("");
+  el.innerHTML = `
+  <details class="tiktok-ohne">
+    <summary>🎵 ${liste.length} Video${liste.length === 1 ? "" : "s"} auf TikTok ohne Projekt</summary>
+    ${liste.map((v) => `
+      <div class="tt-video" data-ttid="${html(v.id)}">
+        ${v.cover ? `<img src="${html(v.cover)}" alt="" loading="lazy">` : ""}
+        <div class="infos">
+          <div class="name">${html(v.titel || v.text.split("\n")[0] || "Ohne Titel")}</div>
+          <div class="meta">${datum(v.zeit)} · 👁 ${zahlFmt(v.aufrufe)} · <a href="${html(v.link)}" target="_blank" rel="noopener">ansehen ↗</a></div>
+        </div>
+        <select class="klein" data-t="zuordnen">${auswahl}</select>
+      </div>`).join("")}
+  </details>`;
+}
+
+$("tiktokLeiste").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-t]");
+  if (!b) return;
+  if (b.dataset.t === "einrichten") {
+    const a = prompt("Adresse deines TikTok-Dienstes (steht in Cloudflare, z. B. https://videomaker-tiktok.deinname.workers.dev):", T.dienst());
+    if (a === null) return;
+    T.dienstSetzen(a);
+  }
+  await tiktokAbgleichen(true);
+});
+
+$("tiktokOhne").addEventListener("change", async (e) => {
+  const sel = e.target.closest("[data-t=zuordnen]");
+  if (!sel || !sel.value) return;
+  const vid = tt.videos.find((v) => v.id === sel.closest("[data-ttid]").dataset.ttid);
+  const d = daten.find((x) => x.p.id === sel.value);
+  if (!vid || !d) return;
+  const v = d.p.veroeffentlichung || {};
+  d.p.veroeffentlichung = { ...v, link: vid.link, tiktokNicht: (v.tiktokNicht || []).filter((x) => x !== vid.id) };
+  await P.projektSpeichern(d.p);
+  await tiktokZuordnen();
+  await laden();
+  syncPlanen();
+});
 
 // ------------------------------------------------------------------ Anzeigen
 function gefiltert() {
@@ -56,8 +176,11 @@ function karte({ p, name, videos, status, texte }) {
   const s = STATUS[status];
   const k = KANAELE[p.kanal];
   const v = p.veroeffentlichung || {};
+  const tv = tt.treffer.get(p.id);
   const statusZeile = status === "geplant" ? `geplant für ${datum(v.zeit)}`
-    : status === "hochgeladen" ? (v.zeit ? `am ${datum(v.zeit)}` : "") : "";
+    : status === "fehlt" ? `geplant war ${datum(v.zeit)} – auf TikTok nicht gefunden`
+    : tv ? `online seit ${datum(tv.zeit)} · 👁 ${zahlFmt(tv.aufrufe)}`
+    : status === "hochgeladen" ? (v.zeit ? `am ${datum(v.zeit)}` : "") + (tt.zustand === "ok" && !v.tiktokId ? " · ⚠ auf TikTok nicht gefunden" : "") : "";
   const auf = offen.has(p.id);
   return `
   <article class="pkarte ${auf ? "auf" : ""}" data-id="${p.id}" style="--f:${s.farbe}">
@@ -89,6 +212,7 @@ function details(p, videos, status, texte) {
   <div class="pdetails">
     <section class="pteil">
       <h3>Status</h3>
+      ${v.tiktokId ? tiktokBox(p, v) : `
       <div class="status-wahl">
         <button class="klein ${!v.stufe ? "aktiv" : ""}" data-a="status" data-wert="">Automatisch</button>
         <button class="klein ${v.stufe === "geplant" ? "aktiv" : ""}" data-a="status" data-wert="geplant">📅 Geplant</button>
@@ -99,7 +223,7 @@ function details(p, videos, status, texte) {
           <input type="datetime-local" data-a="zeit" value="${v.zeit ? zuLokal(v.zeit) : ""}"></label>
         <label>Link (optional) <input type="url" data-a="link" placeholder="https://www.tiktok.com/…" value="${html(v.link || "")}"></label>
         ${v.link ? `<a href="${html(v.link)}" target="_blank" rel="noopener">Video öffnen ↗</a>` : ""}
-      </div>` : `<p class="klein-text">Automatisch: Entwurf → Eingesprochen → Video fertig. „Geplant“ oder „Hochgeladen“ setzt du hier selbst.</p>`}
+      </div>` : `<p class="klein-text">Automatisch: Entwurf → Eingesprochen → Video fertig. „Geplant“ setzt du hier selbst – sobald das Video auf TikTok online ist, erkennt der TikTok-Abgleich das von allein.</p>`}`}
     </section>
 
     <section class="pteil">
@@ -128,6 +252,21 @@ function details(p, videos, status, texte) {
     <div class="knoepfe">
       <a class="knopf-link klein haupt" href="index.html?kanal=${encodeURIComponent(p.kanal)}&projekt=${encodeURIComponent(p.id)}">✎ Im Video-Maker öffnen</a>
       <button class="klein" data-a="loeschen">🗑 Löschen</button>
+    </div>
+  </div>`;
+}
+
+function tiktokBox(p, v) {
+  const tv = tt.treffer.get(p.id);
+  return `<div class="tt-box">
+    ${tv?.cover ? `<img src="${html(tv.cover)}" alt="" loading="lazy">` : ""}
+    <div>
+      <div><b>✅ Auf TikTok online</b> seit ${datum(v.zeit)}</div>
+      ${tv ? `<div class="klein-text">👁 ${zahlFmt(tv.aufrufe)} Aufrufe · ❤ ${zahlFmt(tv.likes)} · 💬 ${zahlFmt(tv.kommentare)} · ↗ ${zahlFmt(tv.geteilt)}</div>` : ""}
+      <div class="tt-knoepfe">
+        ${v.link ? `<a href="${html(v.link)}" target="_blank" rel="noopener">Video öffnen ↗</a>` : ""}
+        <button class="klein" data-a="tiktokLoesen">✕ Falsch zugeordnet</button>
+      </div>
     </div>
   </div>`;
 }
@@ -165,6 +304,14 @@ $("liste").addEventListener("click", async (e) => {
     const alt = d.p.veroeffentlichung || {};
     d.p.veroeffentlichung = wert ? { ...alt, stufe: wert, zeit: wert === "hochgeladen" ? (alt.zeit && alt.zeit <= Date.now() ? alt.zeit : Date.now()) : (alt.zeit && alt.zeit > Date.now() ? alt.zeit : null) } : null;
     await speichern(d.p);
+  }
+  if (a === "tiktokLoesen") {
+    const v = d.p.veroeffentlichung || {};
+    d.p.veroeffentlichung = { tiktokNicht: [...(v.tiktokNicht || []), v.tiktokId].filter(Boolean) };
+    await P.projektSpeichern(d.p);
+    if (tt.zustand === "ok") await tiktokZuordnen();
+    await laden(); syncPlanen();
+    return;
   }
   if (a === "loeschen" && confirm(`Projekt „${d.name}“ mit allen Videos löschen? Das geht nicht rückgängig.`)) {
     await P.projektLoeschen(id);
@@ -207,6 +354,12 @@ $("liste").addEventListener("change", async (e) => {
   else if (el.dataset.a === "link") v.link = el.value.trim();
   else return;
   d.p.veroeffentlichung = v;
+  if (el.dataset.a === "link" && tt.zustand === "ok") {
+    await P.projektSpeichern(d.p);
+    await tiktokZuordnen();
+    await laden(); syncPlanen();
+    return;
+  }
   await speichern(d.p);
 });
 
@@ -234,7 +387,7 @@ async function syncJetzt() {
   $("btnSync").disabled = true;
   try {
     const r = await S.synchronisieren((t) => t && ($("syncZeile").textContent = "☁ " + t));
-    if (r && (r.runter || r.geloescht)) await laden();
+    if (r && (r.runter || r.geloescht)) { if (tt.zustand === "ok") await tiktokZuordnen(); await laden(); }
     $("syncZeile").textContent = `☁ ${k.name} · abgeglichen ${new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
   } catch (e) {
     $("syncZeile").textContent = "⚠ Abgleich ging nicht – später nochmal";
@@ -247,3 +400,7 @@ $("btnSync").addEventListener("click", syncJetzt);
 for (const [id, k] of Object.entries(KANAELE)) $("filterKanal").add(new Option(k.name, id));
 await laden();
 syncJetzt();
+tiktokAbgleichen();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && tt.zustand === "ok" && Date.now() - tt.zeit > 5 * 60000) tiktokAbgleichen();
+});

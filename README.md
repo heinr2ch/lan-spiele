@@ -16,6 +16,11 @@ Skript, Stimme (Studio-Teile oder KI-Stimme), Musik, Einstellungen und **alle fe
 Gespeichert wird im Browser (IndexedDB) – nur auf diesem Gerät. Mit ⬇ lässt sich ein Projekt als `.videomaker.json`
 sichern und auf einem anderen Gerät wieder laden (ohne die fertigen Videos).
 
+## TikTok-Abgleich
+
+Die Projekte-Seite kann selbst nachsehen, welche Videos schon auf TikTok online sind (Status „Online“ mit Aufrufen,
+„Nicht auf TikTok“, wenn ein geplantes Video fehlt). Einrichtung einmalig: siehe `tiktok/ANLEITUNG.md`.
+
 ## Neuen Kanal anlegen
 
 1. In `js/kanaele.js` einen Eintrag kopieren und anpassen (Name, Stempel, Farben, Hashtags, Prompt-Thema …).
