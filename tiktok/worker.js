@@ -1,55 +1,85 @@
-// TikTok-Abgleich für den Video-Maker – läuft kostenlos als Cloudflare Worker.
+// TikTok-Dienst für den Video-Maker – läuft kostenlos als Cloudflare Worker.
 //
 // Warum ein eigener kleiner Dienst? Für die TikTok-Schnittstelle braucht man einen geheimen
 // Schlüssel (Client Secret). Der darf nicht auf die öffentliche Seite. Dieser Worker hält ihn
-// geheim, meldet sich einmal bei TikTok an und liefert danach nur die Liste deiner öffentlichen Videos.
+// geheim, meldet sich einmal bei TikTok an und erledigt danach:
 //
-//   /login     → einmal aufrufen und mit dem TikTok-Konto zustimmen
-//   /callback  → Rücksprung von TikTok (nicht selbst aufrufen)
-//   /videos    → Liste der Videos als JSON (das ruft der Video-Maker ab)
-//   /status    → zeigt, ob ein Konto verbunden ist
+//   GET  /login          einmal aufrufen und mit dem TikTok-Konto zustimmen
+//   GET  /callback       Rücksprung von TikTok (nicht selbst aufrufen)
+//   GET  /status         ist ein Konto verbunden?
+//   GET  /videos         Liste der öffentlichen Videos (mit Aufrufen, Likes …)
+//   POST /entwurf        Video als Entwurf in die TikTok-App schicken          (nur mit GitHub-Anmeldung)
+//   GET  /entwurf?id=…   Stand des Entwurf-Uploads                              (nur mit GitHub-Anmeldung)
+//   POST /plan           geplante Videos melden – für die Handy-Erinnerung     (nur mit GitHub-Anmeldung)
+//   GET  /test-hinweis   schickt eine Test-Nachricht ans Handy                  (nur mit GitHub-Anmeldung)
+//   alle 15 Minuten      prüft, ob geplante Videos online sind; sonst Hinweis aufs Handy (ntfy)
 //
 // Einstellungen im Worker (siehe ANLEITUNG.md):
-//   TIKTOK_CLIENT_KEY      (Secret)  Client Key aus dem TikTok-Entwicklerportal
-//   TIKTOK_CLIENT_SECRET   (Secret)  Client Secret aus dem TikTok-Entwicklerportal
-//   ERLAUBTE_SEITE         (Variable) z. B. https://heinr2ch.github.io
-//   TIKTOK                 (KV-Speicher) hier werden die Anmelde-Daten gespeichert
+//   TIKTOK_CLIENT_KEY      (Geheimnis) Client Key aus dem TikTok-Entwicklerportal
+//   TIKTOK_CLIENT_SECRET   (Geheimnis) Client Secret aus dem TikTok-Entwicklerportal
+//   ERLAUBTE_SEITE         (Text) https://heinr2ch.github.io
+//   GITHUB_NUTZER          (Text) heinr2ch – nur wer mit diesem GitHub-Konto angemeldet ist, darf hochladen
+//   NTFY_THEMA             (Geheimnis) Name des Kanals in der ntfy-App fürs Handy
+//   TIKTOK                 (KV-Speicher) Anmelde-Daten, Video-Liste, Plan
 
 const FELDER = "id,title,video_description,create_time,share_url,cover_image_url,duration,view_count,like_count,comment_count,share_count";
-const CACHE_SEK = 120;        // so lange wird die Liste zwischengespeichert
-const MAX_SEITEN = 15;        // 15 × 20 = bis zu 300 Videos
+const CACHE_SEK = 120;            // so lange wird die Video-Liste zwischengespeichert
+const MAX_SEITEN = 15;            // 15 × 20 = bis zu 300 Videos
+const KULANZ_MIN = 30;            // so lange nach der geplanten Zeit warten, bevor ein Hinweis kommt
+const MB = 1024 * 1024;
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const cors = {
       "Access-Control-Allow-Origin": env.ERLAUBTE_SEITE || "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-GitHub-Token, X-Dateiname",
+      "Access-Control-Max-Age": "86400",
       "Vary": "Origin",
     };
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     try {
-      if (url.pathname === "/login") return login(url, env);
-      if (url.pathname === "/callback") return await callback(url, env);
-      if (url.pathname === "/videos") return json(await videos(env, url.searchParams.has("frisch")), 200, cors);
-      if (url.pathname === "/status") {
+      const pfad = url.pathname;
+      if (pfad === "/login") return login(url, env);
+      if (pfad === "/callback") return await callback(url, env);
+      if (pfad === "/status") {
         const t = await env.TIKTOK.get("token", "json");
-        return json({ verbunden: !!t, seit: t?.verbunden || null }, 200, cors);
+        return json({ verbunden: !!t, seit: t?.verbunden || null, rechte: t?.rechte || "", hinweise: !!env.NTFY_THEMA }, 200, cors);
       }
-      return seite("TikTok-Abgleich", `<p>Dieser Dienst läuft. <a href="/login">Mit TikTok verbinden</a></p>`);
+      if (pfad === "/videos") return json(await videos(env, url.searchParams.has("frisch")), 200, cors);
+
+      // ab hier nur für dich (GitHub-Anmeldung aus dem Video-Maker)
+      if (["/entwurf", "/plan", "/test-hinweis"].includes(pfad)) {
+        await githubPruefen(req, env);
+        if (pfad === "/entwurf" && req.method === "POST") return json(await entwurfHochladen(req, env), 200, cors);
+        if (pfad === "/entwurf") return json(await entwurfStand(env, url.searchParams.get("id")), 200, cors);
+        if (pfad === "/plan" && req.method === "POST") return json(await planSpeichern(req, env), 200, cors);
+        if (pfad === "/test-hinweis") {
+          await hinweis(env, "✅ Test vom Video-Maker", "So sehen die Hinweise aus, wenn ein geplantes Video nicht online gegangen ist.");
+          return json({ ok: true }, 200, cors);
+        }
+      }
+      return seite("TikTok-Dienst", `<p>Dieser Dienst läuft. <a href="/login">Mit TikTok verbinden</a></p>`);
     } catch (e) {
-      return json({ fehler: e.message, code: e.code || "fehler" }, e.code === "nicht_verbunden" ? 401 : 502, cors);
+      const status = e.code === "nicht_verbunden" ? 401 : e.code === "verboten" ? 403 : 502;
+      return json({ fehler: e.message, code: e.code || "fehler" }, status, cors);
     }
+  },
+
+  // Zeitplan (in Cloudflare: Trigger → Cron „*/15 * * * *“)
+  async scheduled(ereignis, env, ctx) {
+    ctx.waitUntil(planPruefen(env));
   },
 };
 
-// ------------------------------------------------------------------ Anmeldung
+// ------------------------------------------------------------------ Anmeldung bei TikTok
 async function login(url, env) {
   const state = crypto.randomUUID();
   await env.TIKTOK.put("state:" + state, "1", { expirationTtl: 600 });
   const ziel = new URL("https://www.tiktok.com/v2/auth/authorize/");
   ziel.searchParams.set("client_key", env.TIKTOK_CLIENT_KEY);
-  ziel.searchParams.set("scope", "user.info.basic,video.list");
+  ziel.searchParams.set("scope", "user.info.basic,video.list,video.upload");
   ziel.searchParams.set("response_type", "code");
   ziel.searchParams.set("redirect_uri", url.origin + "/callback");
   ziel.searchParams.set("state", state);
@@ -65,7 +95,7 @@ async function callback(url, env) {
   const t = await tokenHolen(env, { grant_type: "authorization_code", code, redirect_uri: url.origin + "/callback" });
   await tokenMerken(env, t, Date.now());
   await env.TIKTOK.delete("videos");
-  return seite("✅ Verbunden", `<p>Dein TikTok-Konto ist verbunden. Du kannst dieses Fenster schließen und im Video-Maker auf „TikTok abgleichen“ tippen.</p>`);
+  return seite("✅ Verbunden", `<p>Dein TikTok-Konto ist verbunden. Du kannst dieses Fenster schließen.</p><p style="color:#999">Rechte: ${esc(t.scope || "")}</p>`);
 }
 
 async function tokenHolen(env, felder) {
@@ -91,6 +121,7 @@ async function tokenMerken(env, d, verbunden) {
     refresh: d.refresh_token,
     refreshBis: jetzt + (d.refresh_expires_in || 0) * 1000,
     openId: d.open_id,
+    rechte: d.scope || "",
     verbunden,
   }));
 }
@@ -102,6 +133,19 @@ async function gueltigerToken(env) {
   const neu = await tokenHolen(env, { grant_type: "refresh_token", refresh_token: t.refresh });
   await tokenMerken(env, neu, t.verbunden);
   return neu.access_token;
+}
+
+// ------------------------------------------------------------------ Wer darf hochladen? (GitHub-Anmeldung)
+async function githubPruefen(req, env) {
+  const token = req.headers.get("X-GitHub-Token") || "";
+  const verboten = (t) => { const f = new Error(t); f.code = "verboten"; return f; };
+  if (!token) throw verboten("Bitte im Video-Maker anmelden.");
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (await env.TIKTOK.get("gh:" + hash)) return;
+  const r = await fetch("https://api.github.com/user", { headers: { Authorization: "Bearer " + token, "User-Agent": "videomaker-tiktok", Accept: "application/vnd.github+json" } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.login || d.login.toLowerCase() !== String(env.GITHUB_NUTZER || "").toLowerCase()) throw verboten("Kein Zugriff – falsches Konto.");
+  await env.TIKTOK.put("gh:" + hash, "1", { expirationTtl: 6 * 3600 });
 }
 
 // ------------------------------------------------------------------ Videos
@@ -143,6 +187,99 @@ async function videos(env, frisch) {
   };
   await env.TIKTOK.put("videos", JSON.stringify(ergebnis));
   return ergebnis;
+}
+
+// ------------------------------------------------------------------ Entwurf in die TikTok-App schicken
+async function entwurfHochladen(req, env) {
+  const daten = await req.arrayBuffer();
+  const groesse = daten.byteLength;
+  if (groesse < 1000) throw new Error("Keine Video-Datei bekommen.");
+  // TikTok-Regeln: bis 64 MB in einem Stück, sonst Stücke à 10 MB (das letzte nimmt den Rest)
+  const stueck = groesse <= 64 * MB ? groesse : 10 * MB;
+  const anzahl = groesse <= 64 * MB ? 1 : Math.floor(groesse / stueck);
+  const token = await gueltigerToken(env);
+  const r = await fetch("https://open.tiktokapis.com/v2/post/publish/inbox/video/init/", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify({ source_info: { source: "FILE_UPLOAD", video_size: groesse, chunk_size: stueck, total_chunk_count: anzahl } }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || (d.error && d.error.code !== "ok") || !d.data?.upload_url) {
+    const f = new Error("TikTok nimmt den Entwurf nicht an: " + (d.error?.message || d.error?.code || r.status));
+    if (d.error?.code === "scope_not_authorized") f.message = "Für Entwürfe fehlt noch die Freigabe – bitte den TikTok-Dienst neu verbinden (/login).";
+    throw f;
+  }
+  const typ = req.headers.get("Content-Type") || "video/mp4";
+  for (let i = 0; i < anzahl; i++) {
+    const von = i * stueck;
+    const bis = i === anzahl - 1 ? groesse : von + stueck;
+    const up = await fetch(d.data.upload_url, {
+      method: "PUT",
+      headers: { "Content-Type": typ.split(";")[0], "Content-Range": `bytes ${von}-${bis - 1}/${groesse}` },
+      body: daten.slice(von, bis),
+    });
+    if (!up.ok && up.status !== 206) throw new Error(`Hochladen zu TikTok ging nicht (Teil ${i + 1}/${anzahl}, ${up.status}).`);
+  }
+  return { ok: true, id: d.data.publish_id };
+}
+
+async function entwurfStand(env, id) {
+  if (!id) throw new Error("id fehlt");
+  const token = await gueltigerToken(env);
+  const r = await fetch("https://open.tiktokapis.com/v2/post/publish/status/fetch/", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify({ publish_id: id }),
+  });
+  const d = await r.json().catch(() => ({}));
+  return { status: d.data?.status || "UNBEKANNT", grund: d.data?.fail_reason || "" };
+}
+
+// ------------------------------------------------------------------ Handy-Erinnerung
+// Der Video-Maker meldet die geplanten Videos: [{ id, name, zeit }]
+async function planSpeichern(req, env) {
+  const neu = await req.json();
+  if (!Array.isArray(neu)) throw new Error("Liste erwartet");
+  const alt = (await env.TIKTOK.get("plan", "json")) || [];
+  const gemeldet = new Map(alt.filter((p) => p.gemeldet).map((p) => [p.id + "@" + p.zeit, p.gemeldet]));
+  const plan = neu.slice(0, 200).map((p) => ({
+    id: String(p.id), name: String(p.name || "").slice(0, 120), zeit: Number(p.zeit) || 0,
+    gemeldet: gemeldet.get(p.id + "@" + p.zeit) || null,
+  }));
+  await env.TIKTOK.put("plan", JSON.stringify(plan));
+  return { ok: true, anzahl: plan.length };
+}
+
+const normal = (t) => String(t || "").toLowerCase().replace(/#[\p{L}\p{N}_]+/gu, " ").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, " ")
+  .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, " ").trim();
+
+async function planPruefen(env) {
+  const plan = (await env.TIKTOK.get("plan", "json")) || [];
+  const jetzt = Date.now();
+  const faellig = plan.filter((p) => !p.gemeldet && p.zeit && p.zeit + KULANZ_MIN * 60000 < jetzt && p.zeit > jetzt - 24 * 3600000);
+  if (!faellig.length || !env.NTFY_THEMA) return;
+  let liste;
+  try { liste = (await videos(env, true)).videos; } catch (e) { return; }
+  let geaendert = false;
+  for (const p of faellig) {
+    const name = normal(p.name);
+    const da = liste.some((v) => Math.abs(v.zeit - p.zeit) <= 20 * 60000 || (name.length >= 12 && normal(v.titel + " " + v.text).includes(name)));
+    if (da) { p.gemeldet = "online"; geaendert = true; continue; }
+    const uhr = new Date(p.zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+    await hinweis(env, "⚠ Video nicht online", `„${p.name}“ war für ${uhr} Uhr geplant, ist aber nicht auf TikTok zu sehen.`);
+    p.gemeldet = "fehlt";
+    geaendert = true;
+  }
+  if (geaendert) await env.TIKTOK.put("plan", JSON.stringify(plan));
+}
+
+async function hinweis(env, titel, text) {
+  if (!env.NTFY_THEMA) throw new Error("Für Handy-Hinweise fehlt NTFY_THEMA.");
+  await fetch("https://ntfy.sh/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ topic: env.NTFY_THEMA, title: titel, message: text, tags: ["clapper"], click: "https://heinr2ch.github.io/lan-spiele/projekte.html" }),
+  });
 }
 
 // ------------------------------------------------------------------ Helfer
