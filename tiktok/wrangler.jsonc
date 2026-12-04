@@ -1,5 +1,5 @@
 // Einstellungen für den TikTok-Dienst (Cloudflare Worker).
-// Cloudflare baut den Dienst bei jeder Änderung in diesem Ordner automatisch neu.
+// Cloudflare baut den Dienst bei jeder Änderung im Repo automatisch neu (Workers Builds, Ordner /tiktok).
 // Geheime Schlüssel (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, NTFY_THEMA) stehen NICHT hier,
 // sondern nur in Cloudflare unter „Variables and Secrets“.
 {
