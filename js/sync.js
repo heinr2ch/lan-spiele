@@ -8,7 +8,7 @@
 //              videos/<id>.json     Video-Infos (Datei nur als Verweis)
 //              daten/<sha>          Aufnahmen, Musik, Videos (Inhalt = Git-Blob)
 
-import * as P from "./projekte.js?v=tiktok1";
+import * as P from "./projekte.js?v=tiktok2";
 
 const API = "https://api.github.com";
 const SEITEN_REPO = "heinr2ch/lan-spiele";

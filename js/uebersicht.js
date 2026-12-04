@@ -1,9 +1,9 @@
 // Projekt-Übersicht: alle Projekte aller Kanäle, Status, Texte zum Hochladen, Videos.
-import * as P from "./projekte.js?v=tiktok1";
-import * as S from "./sync.js?v=tiktok1";
-import { KANAELE } from "./kanaele.js?v=tiktok1";
-import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=tiktok1";
-import * as T from "./tiktok.js?v=tiktok1";
+import * as P from "./projekte.js?v=tiktok2";
+import * as S from "./sync.js?v=tiktok2";
+import { KANAELE } from "./kanaele.js?v=tiktok2";
+import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=tiktok2";
+import * as T from "./tiktok.js?v=tiktok2";
 
 const $ = (id) => document.getElementById(id);
 const html = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

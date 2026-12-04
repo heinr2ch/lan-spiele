@@ -1,16 +1,16 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=tiktok1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=tiktok1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=tiktok1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=tiktok1";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=tiktok1";
-import { Studio } from "./studio.js?v=tiktok1";
-import * as P from "./projekte.js?v=tiktok1";
-import * as S from "./sync.js?v=tiktok1";
-import * as T from "./tiktok.js?v=tiktok1";
-import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=tiktok1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=tiktok1";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=tiktok1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=tiktok1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=tiktok2";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=tiktok2";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=tiktok2";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=tiktok2";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=tiktok2";
+import { Studio } from "./studio.js?v=tiktok2";
+import * as P from "./projekte.js?v=tiktok2";
+import * as S from "./sync.js?v=tiktok2";
+import * as T from "./tiktok.js?v=tiktok2";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=tiktok2";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=tiktok2";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=tiktok2";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=tiktok2";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -77,7 +77,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=tiktok1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=tiktok2`);
   return r.text();
 }
 
@@ -484,6 +484,7 @@ async function schnellExportieren() {
   knopf.disabled = true;
   $("download").hidden = true;
   $("teilen").hidden = true;
+  $("anTikTok").hidden = true; $("tiktokInfo").textContent = "";
   $("exportInfo").className = "info";
   $("exportInfo").textContent = "Video wird erstellt (Schnell-Modus) …";
   wachHalten(true);
@@ -522,6 +523,7 @@ async function echtzeitExport() {
     ? "Video wird erstellt – dauert so lange wie das Video (dein Gerät kann den Schnell-Modus nicht). Bitte die App offen lassen und nicht wegwischen."
     : "Video wird erstellt – dauert so lange wie das Video (dein Browser kann den Schnell-Modus nicht). Bitte diesen Tab offen und sichtbar lassen.";
   $("teilen").hidden = true;
+  $("anTikTok").hidden = true; $("tiktokInfo").textContent = "";
   wachHalten(true);
   let warVersteckt = false;
   const sichtbarkeit = () => { if (document.hidden) warVersteckt = true; };
@@ -588,6 +590,12 @@ async function exportFertig(blob, endung, meldung, problem) {
   }
   knopf.disabled = false;
   knopf.textContent = "Nochmal erstellen";
+
+  // Knopf „Als Entwurf zu TikTok“
+  zustand.letzterBlob = blob;
+  $("anTikTok").hidden = false;
+  $("anTikTok").disabled = false;
+  $("tiktokInfo").textContent = "";
 
   // Video im Projekt ablegen
   if (zustand.projekt) {
@@ -726,7 +734,7 @@ function stimmeZuruecksetzen() {
   $("exportInfo").className = "info";
   $("stimmeInfo").textContent = "";
   $("stimmePlayer").hidden = true;
-  $("download").hidden = true; $("teilen").hidden = true; $("hochladen").hidden = true;
+  $("download").hidden = true; $("teilen").hidden = true; $("hochladen").hidden = true; $("anTikTok").hidden = true; $("tiktokInfo").textContent = "";
   $("balken").style.width = "0";
 }
 
@@ -856,18 +864,32 @@ async function videoAktion(aktion, id) {
 
 // Video als Entwurf in die TikTok-App schicken – Caption kommt in die Zwischenablage
 async function anTikTok(id) {
-  const caption = uploadTexte($("skript").value, EINSTELLUNGEN.id).caption;
-  try { await navigator.clipboard.writeText(caption); } catch (e) { /* egal */ }
   const knopf = document.querySelector(`.video-zeile[data-id="${id}"] [data-v="tiktok"]`);
-  if (knopf) { knopf.disabled = true; knopf.textContent = "…"; }
-  try {
+  await entwurfSchicken(async () => {
     const v = await P.videoLaden(id);
     if (!v.blob) v.blob = await S.videoDateiHolen(v);
-    const erg = await T.entwurfSenden(v.blob, (t) => knopf && (knopf.title = t));
-    alert((erg === "fertig" ? "✅ Das Video ist in deiner TikTok-App angekommen" : "📤 Das Video ist unterwegs zu deiner TikTok-App")
-      + " (Benachrichtigungen / Posteingang).\n\nDie Caption ist kopiert – in TikTok einfügen, ein passendes Cover wählen und planen. Danach hier im Projekt „Geplant“ mit Uhrzeit setzen.");
-  } catch (e) { alert("TikTok: " + e.message); }
-  if (knopf) { knopf.disabled = false; knopf.textContent = "🎵"; knopf.title = "Als Entwurf in die TikTok-App schicken"; }
+    return v.blob;
+  }, knopf, null);
+  if (knopf) knopf.textContent = "🎵";
+}
+
+// Video als Entwurf in die TikTok-App schicken – Caption kommt vorher in die Zwischenablage
+async function entwurfSchicken(blobHolen, knopf, info) {
+  const caption = uploadTexte($("skript").value, EINSTELLUNGEN.id).caption;
+  try { await navigator.clipboard.writeText(caption); } catch (e) { /* egal */ }
+  const melden = (t) => { if (info) info.textContent = t; else if (knopf) knopf.title = t; };
+  const altText = knopf?.textContent;
+  if (knopf) { knopf.disabled = true; if (!info) knopf.textContent = "…"; }
+  let text;
+  try {
+    const blob = await blobHolen();
+    const erg = await T.entwurfSenden(blob, melden);
+    text = (erg === "fertig" ? "✅ Ist in deiner TikTok-App angekommen" : "📤 Ist hochgeladen – TikTok verarbeitet es noch, gleich in der App nachsehen")
+      + " (Posteingang / Benachrichtigungen). Die Caption ist schon kopiert: in TikTok einfügen, passendes Cover wählen, planen – und danach hier auf der Projekte-Seite „Geplant“ mit Uhrzeit setzen.";
+  } catch (e) { text = "⚠ TikTok: " + e.message; }
+  if (info) { info.textContent = text; info.className = text.startsWith("⚠") ? "info fehler" : "info ok"; }
+  else alert(text);
+  if (knopf) { knopf.disabled = false; if (!info) knopf.textContent = altText; knopf.title = "Als Entwurf in die TikTok-App schicken"; }
 }
 
 // ---- Musik: Liste + Empfehlung nach Stimmung
@@ -1297,6 +1319,10 @@ async function start() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("vorschauBox").classList.contains("vollansicht")) grossUmschalten(false); });
   $("zeitleiste").addEventListener("input", (e) => { vorschauStop(); zeichnen((e.target.value / 1000) * zustand.laenge); });
   $("btnExport").addEventListener("click", exportieren);
+  $("anTikTok").addEventListener("click", () => {
+    if (!zustand.letzterBlob) return;
+    entwurfSchicken(async () => zustand.letzterBlob, $("anTikTok"), $("tiktokInfo"));
+  });
   $("teilen").addEventListener("click", async () => {
     try {
       await navigator.share({ files: [zustand.teilDatei], title: zustand.meta.TITEL || EINSTELLUNGEN.name });

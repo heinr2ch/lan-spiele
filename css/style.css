@@ -340,3 +340,6 @@ body.vorschau-offen .rechts { z-index: 1001; }
 .aw-top { font-size: 13px; padding: 3px 0; }
 .aw-top a { color: var(--text); }
 @media (max-width: 560px) { .aw-zeile { grid-template-columns: 1fr auto; } .aw-balken { grid-column: 1 / -1; order: 3; } }
+button.tiktok { background: #fe2c55; color: #fff; border-color: #fe2c55; margin-top: 8px; width: 100%; }
+button.tiktok:disabled { opacity: .6; }
+#tiktokInfo:empty { display: none; }
