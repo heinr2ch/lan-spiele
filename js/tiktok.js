@@ -4,8 +4,12 @@
 // Wichtig: TikTok zeigt über die Schnittstelle nur Videos, die schon ÖFFENTLICH online sind.
 // Geplante Videos sieht man dort nicht – „Geplant“ kommt deshalb weiter aus dem Video-Maker selbst.
 
-// Adresse des Dienstes. Kann auch auf der Projekte-Seite eingetragen werden (wird dann im Browser gemerkt).
-export const STANDARD_DIENST = "";
+import * as S from "./sync.js?v=tiktok1";
+
+// Adresse des Dienstes (kann auf der Projekte-Seite überschrieben werden, wird dann im Browser gemerkt)
+export const STANDARD_DIENST = "https://videomaker-tiktok.julian-heinrich243.workers.dev";
+// Name des Kanals in der ntfy-App (Handy-Hinweise)
+export const NTFY_THEMA = "clevergespart-0ac2b151d6";
 const DIENST_KEY = "videomaker-tiktok-dienst";
 export const KULANZ_MIN = 30;   // so lange nach der geplanten Zeit warten, bevor „nicht gefunden“ angezeigt wird
 
@@ -24,6 +28,39 @@ export async function videosHolen(frisch = false) {
   if (!r.ok) { const f = new Error(j.fehler || "TikTok-Abgleich ging nicht"); f.code = j.code || "fehler"; throw f; }
   return j;   // { abgerufen, videos: [{ id, titel, text, zeit, link, cover, aufrufe, … }] }
 }
+
+// Anfragen, die nur für dich erlaubt sind – der Dienst prüft dafür deine GitHub-Anmeldung aus dem Video-Maker
+async function privat(pfad, opt = {}) {
+  const k = S.angemeldet();
+  if (!k) throw new Error("Bitte zuerst im Video-Maker anmelden (oben „Anmelden“).");
+  if (!dienst()) throw new Error("Der TikTok-Dienst ist noch nicht eingerichtet.");
+  const r = await fetch(dienst() + pfad, { ...opt, headers: { "X-GitHub-Token": k.token, ...(opt.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.fehler || `TikTok-Dienst antwortet nicht (${r.status})`);
+  return j;
+}
+
+// Video als Entwurf in die TikTok-App schicken. melden(text) zeigt den Fortschritt.
+export async function entwurfSenden(blob, melden = () => {}) {
+  melden("Wird zu TikTok geschickt …");
+  const { id } = await privat("/entwurf", { method: "POST", headers: { "Content-Type": blob.type || "video/mp4" }, body: blob });
+  for (let i = 0; i < 40; i++) {           // bis zu ~2 Minuten auf TikTok warten
+    await new Promise((ok) => setTimeout(ok, 3000));
+    let st;
+    try { st = await privat("/entwurf?id=" + encodeURIComponent(id)); } catch (e) { continue; }
+    if (st.status === "SEND_TO_USER_INBOX" || st.status === "PUBLISH_COMPLETE") return "fertig";
+    if (st.status === "FAILED") throw new Error("TikTok hat das Video abgelehnt" + (st.grund ? `: ${st.grund}` : "."));
+    melden("TikTok verarbeitet das Video …");
+  }
+  return "unterwegs";
+}
+
+// Geplante Videos an den Dienst melden (für die Handy-Erinnerung)
+export async function planMelden(liste) {
+  if (!S.angemeldet() || !dienst()) return;
+  try { await privat("/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(liste) }); } catch (e) { /* nächstes Mal */ }
+}
+export const testHinweis = () => privat("/test-hinweis");
 
 // ------------------------------------------------------------------ Zuordnen
 const ohneSchmuck = (t) => String(t || "")
@@ -49,7 +86,7 @@ function aehnlichkeit(projekt, video) {
   return gleich / Math.min(a.size, b.size);   // Anteil der gemeinsamen Wörter
 }
 
-// eintraege: [{ id, titel, caption, link, tiktokId, nicht: [abgelehnte Video-IDs] }]  →  Map(projektId → video), Liste ohne Projekt
+// eintraege: [{ id, titel, caption, link, tiktokId, nicht: [abgelehnte Video-IDs], plan: geplante Zeit }]  →  Map(projektId → video), Liste ohne Projekt
 export function zuordnen(eintraege, videos) {
   const treffer = new Map();
   const vergeben = new Set();
@@ -74,6 +111,12 @@ export function zuordnen(eintraege, videos) {
   for (const { e, v } of paare) {
     if (treffer.has(e.id) || vergeben.has(v.id)) continue;
     treffer.set(e.id, v); vergeben.add(v.id);
+  }
+  // 3. Über die geplante Uhrzeit (± 15 Minuten), falls die Caption auf TikTok geändert wurde
+  for (const e of eintraege) {
+    if (treffer.has(e.id) || !e.plan) continue;
+    const v = videos.find((x) => !vergeben.has(x.id) && !(e.nicht || []).includes(x.id) && Math.abs(x.zeit - e.plan) <= 15 * 60000);
+    if (v) { treffer.set(e.id, v); vergeben.add(v.id); }
   }
   return { treffer, ohneProjekt: videos.filter((v) => !vergeben.has(v.id)) };
 }

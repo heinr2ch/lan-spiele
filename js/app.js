@@ -6,6 +6,7 @@ import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=tiktok1";
 import { Studio } from "./studio.js?v=tiktok1";
 import * as P from "./projekte.js?v=tiktok1";
 import * as S from "./sync.js?v=tiktok1";
+import * as T from "./tiktok.js?v=tiktok1";
 import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=tiktok1";
 import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=tiktok1";
 import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=tiktok1";
@@ -813,12 +814,14 @@ async function videosAnzeigen() {
         <button data-v="ansehen" title="Ansehen">▶</button>
         <button data-v="laden" title="Herunterladen">⬇</button>
         ${navigator.canShare ? `<button data-v="teilen" title="Teilen / In Fotos sichern">↗</button>` : ""}
+        <button data-v="tiktok" title="Als Entwurf in die TikTok-App schicken">🎵</button>
         <button data-v="loeschen" title="Löschen">🗑</button>
       </div>
     </div>`).join("");
 }
 
 async function videoAktion(aktion, id) {
+  if (aktion === "tiktok") return anTikTok(id);
   const v = await P.videoLaden(id);
   if (!v) return;
   if (aktion === "loeschen") { /* braucht die Datei nicht */ }
@@ -849,6 +852,22 @@ async function videoAktion(aktion, id) {
     await P.videoLoeschen(id);
     videosAnzeigen();
   }
+}
+
+// Video als Entwurf in die TikTok-App schicken – Caption kommt in die Zwischenablage
+async function anTikTok(id) {
+  const caption = uploadTexte($("skript").value, EINSTELLUNGEN.id).caption;
+  try { await navigator.clipboard.writeText(caption); } catch (e) { /* egal */ }
+  const knopf = document.querySelector(`.video-zeile[data-id="${id}"] [data-v="tiktok"]`);
+  if (knopf) { knopf.disabled = true; knopf.textContent = "…"; }
+  try {
+    const v = await P.videoLaden(id);
+    if (!v.blob) v.blob = await S.videoDateiHolen(v);
+    const erg = await T.entwurfSenden(v.blob, (t) => knopf && (knopf.title = t));
+    alert((erg === "fertig" ? "✅ Das Video ist in deiner TikTok-App angekommen" : "📤 Das Video ist unterwegs zu deiner TikTok-App")
+      + " (Benachrichtigungen / Posteingang).\n\nDie Caption ist kopiert – in TikTok einfügen, ein passendes Cover wählen und planen. Danach hier im Projekt „Geplant“ mit Uhrzeit setzen.");
+  } catch (e) { alert("TikTok: " + e.message); }
+  if (knopf) { knopf.disabled = false; knopf.textContent = "🎵"; knopf.title = "Als Entwurf in die TikTok-App schicken"; }
 }
 
 // ---- Musik: Liste + Empfehlung nach Stimmung

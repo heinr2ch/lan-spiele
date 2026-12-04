@@ -329,3 +329,14 @@ body.vorschau-offen .rechts { z-index: 1001; }
 .tt-video .name { font-weight: 600; }
 .tt-video .meta { color: var(--grau); font-size: 12px; margin-top: 2px; }
 .tt-video select { max-width: 260px; }
+.tiktok-ohne h4 { margin: 14px 0 6px; font-size: 14px; }
+.tiktok-ohne code { background: #0f1016; padding: 2px 6px; border-radius: 6px; user-select: all; }
+.aw-tabelle { display: grid; gap: 6px; }
+.aw-zeile { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr auto auto; gap: 10px; align-items: center; font-size: 13px; }
+.aw-name small { color: var(--grau); }
+.aw-balken { height: 10px; background: #0f1016; border-radius: 999px; overflow: hidden; }
+.aw-balken i { display: block; height: 100%; background: #2ec478; border-radius: 999px; }
+.aw-zahl { white-space: nowrap; }
+.aw-top { font-size: 13px; padding: 3px 0; }
+.aw-top a { color: var(--text); }
+@media (max-width: 560px) { .aw-zeile { grid-template-columns: 1fr auto; } .aw-balken { grid-column: 1 / -1; order: 3; } }

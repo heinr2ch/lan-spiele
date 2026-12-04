@@ -43,6 +43,18 @@ async function tiktokAbgleichen(frisch = false) {
     tt = { ...tt, zustand: ["kein_dienst", "nicht_verbunden"].includes(e.code) ? e.code : "fehler", fehler: e.message, treffer: new Map(), ohneProjekt: [] };
   }
   await laden();
+  planMelden();
+}
+
+// Geplante (noch nicht gefundene) Videos an den Dienst melden → Handy-Hinweis, falls eins nicht online geht
+let planStand = "";
+function planMelden() {
+  const liste = daten.filter((d) => d.p.veroeffentlichung?.stufe === "geplant" && !d.p.veroeffentlichung.tiktokId && d.p.veroeffentlichung.zeit)
+    .map((d) => ({ id: d.p.id, name: d.name, zeit: d.p.veroeffentlichung.zeit }));
+  const stand = JSON.stringify(liste);
+  if (stand === planStand) return;
+  planStand = stand;
+  T.planMelden(liste);
 }
 
 // Videos den Projekten zuordnen und Treffer im Projekt speichern (wird mit den anderen Geräten abgeglichen)
@@ -51,7 +63,7 @@ async function tiktokZuordnen() {
   const eintraege = projekte.map((p) => {
     const t = uploadTexte(p.skript, p.kanal);
     const v = p.veroeffentlichung || {};
-    return { id: p.id, titel: t.titel, caption: t.caption, link: v.link, tiktokId: v.tiktokId, nicht: v.tiktokNicht || [] };
+    return { id: p.id, titel: t.titel, caption: t.caption, link: v.link, tiktokId: v.tiktokId, nicht: v.tiktokNicht || [], plan: v.stufe === "geplant" ? v.zeit : null };
   });
   const { treffer, ohneProjekt } = T.zuordnen(eintraege, tt.videos);
   tt.treffer = treffer;
@@ -94,7 +106,65 @@ function leisteZeichnen() {
     + ` · abgeglichen ${new Date(tt.zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span>
     <button class="klein" data-t="neu" title="Jetzt neu abgleichen">↻</button>`;
   ohneZeichnen();
+  auswertungZeichnen();
 }
+
+// ------------------------------------------------------------------ Auswertung: was läuft gut?
+function auswertungZeichnen() {
+  const el = $("auswertung");
+  const paare = daten.map((d) => ({ d, v: tt.treffer.get(d.p.id) })).filter((x) => x.v && x.v.aufrufe != null);
+  const handy = `
+  <details class="tiktok-ohne">
+    <summary>📱 Handy-Hinweise</summary>
+    <p class="klein-text">Wenn ein geplantes Video 30 Minuten nach der Zeit nicht auf TikTok ist, bekommst du eine Nachricht aufs Handy.</p>
+    <ol class="klein-text">
+      <li>App <b>ntfy</b> installieren (kostenlos, App Store / Play Store).</li>
+      <li>In der App auf <b>+</b> tippen und als Thema eintragen: <code>${html(T.NTFY_THEMA)}</code></li>
+      <li>Hier testen: <button class="klein" data-t="test">Test-Nachricht schicken</button> <span id="testInfo"></span></li>
+    </ol>
+  </details>`;
+  if (paare.length < 2) { el.innerHTML = handy; return; }
+
+  const schnitt = (l, f) => l.length ? Math.round(l.reduce((a, x) => a + (f(x) || 0), 0) / l.length) : 0;
+  const zeile = (name, l) => {
+    const auf = schnitt(l, (x) => x.v.aufrufe);
+    const inter = l.length ? (l.reduce((a, x) => a + (x.v.likes || 0) + (x.v.kommentare || 0) + (x.v.geteilt || 0), 0) / Math.max(1, l.reduce((a, x) => a + (x.v.aufrufe || 0), 0)) * 100) : 0;
+    return { name, n: l.length, auf, inter };
+  };
+  const gruppen = (schluessel) => {
+    const m = new Map();
+    for (const x of paare) { const k = schluessel(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+    return [...m].map(([k, l]) => zeile(k, l)).sort((a, b) => b.auf - a.auf);
+  };
+  const tageszeit = (x) => { const h = new Date(x.v.zeit).getHours(); return h < 11 ? "Morgens (bis 11 Uhr)" : h < 17 ? "Mittags (11–17 Uhr)" : "Abends (ab 17 Uhr)"; };
+  const tabelle = (titel, l) => {
+    const max = Math.max(1, ...l.map((z) => z.auf));
+    return `<h4>${titel}</h4><div class="aw-tabelle">${l.map((z) => `
+      <div class="aw-zeile"><span class="aw-name">${html(z.name)} <small>(${z.n})</small></span>
+        <span class="aw-balken"><i style="width:${Math.round(z.auf / max * 100)}%"></i></span>
+        <span class="aw-zahl">👁 ${zahlFmt(z.auf)}</span><span class="aw-zahl klein-text">${z.inter.toFixed(1)} % Reaktionen</span></div>`).join("")}</div>`;
+  };
+  const top = [...paare].sort((a, b) => b.v.aufrufe - a.v.aufrufe).slice(0, 5);
+  el.innerHTML = `
+  <details class="tiktok-ohne" open>
+    <summary>📊 Auswertung (${paare.length} Videos)</summary>
+    <p class="klein-text">Durchschnittliche Aufrufe pro Video. „Reaktionen“ = Likes, Kommentare und Teilen im Verhältnis zu den Aufrufen.</p>
+    ${tabelle("Nach Rubrik", gruppen((x) => KANAELE[x.d.p.kanal]?.name || x.d.p.kanal))}
+    ${tabelle("Nach Uhrzeit", gruppen(tageszeit))}
+    ${tabelle("Nach Länge", gruppen((x) => (x.v.dauer || 0) <= 30 ? "bis 30 Sekunden" : (x.v.dauer || 0) <= 60 ? "31–60 Sekunden" : "über 60 Sekunden"))}
+    <h4>Top 5</h4>
+    ${top.map((x, i) => `<div class="aw-top">${i + 1}. <a href="${html(x.v.link)}" target="_blank" rel="noopener">${html(x.d.name)}</a> · 👁 ${zahlFmt(x.v.aufrufe)} · ❤ ${zahlFmt(x.v.likes)}</div>`).join("")}
+  </details>${handy}`;
+}
+
+$("auswertung").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-t=test]");
+  if (!b) return;
+  b.disabled = true;
+  try { await T.testHinweis(); $("testInfo").textContent = "✓ verschickt – kommt sie an?"; }
+  catch (err) { $("testInfo").textContent = "⚠ " + err.message; }
+  b.disabled = false;
+});
 
 // Videos, die auf TikTok sind, aber zu keinem Projekt passen – hier von Hand zuordnen
 function ohneZeichnen() {
@@ -245,6 +315,7 @@ function details(p, videos, status, texte) {
             <button data-a="ansehen" title="Ansehen">▶</button>
             <button data-a="laden" title="Herunterladen">⬇</button>
             ${navigator.canShare ? `<button data-a="teilen" title="Teilen (z. B. an TikTok)">↗</button>` : ""}
+            <button data-a="tiktok" title="Als Entwurf in die TikTok-App schicken">🎵</button>
           </div>
         </div>`).join("") : `<p class="klein-text">Noch kein Video erstellt.</p>`}
     </section>
@@ -271,11 +342,26 @@ function tiktokBox(p, v) {
   </div>`;
 }
 
+// Video als Entwurf in die TikTok-App schicken (Caption kommt in die Zwischenablage)
+async function anTikTok(knopf, vid, caption) {
+  try { await navigator.clipboard.writeText(caption); } catch (e) { /* egal */ }
+  const alt = knopf.textContent;
+  knopf.disabled = true; knopf.textContent = "…";
+  try {
+    const v = await videoDatei(vid);
+    const erg = await T.entwurfSenden(v.blob, (t) => (knopf.title = t));
+    alert((erg === "fertig" ? "✅ Das Video ist in deiner TikTok-App angekommen" : "📤 Das Video ist unterwegs zu deiner TikTok-App")
+      + " (Benachrichtigungen / Posteingang).\n\nDie Caption ist kopiert – in TikTok einfügen, ein passendes Cover wählen und planen.");
+  } catch (e) { alert("TikTok: " + e.message); }
+  knopf.disabled = false; knopf.textContent = alt; knopf.title = "Als Entwurf in die TikTok-App schicken";
+}
+
 // ------------------------------------------------------------------ Aktionen
 async function speichern(p) {
   await P.projektSpeichern(p);
   await laden();
   syncPlanen();
+  planMelden();
 }
 
 async function videoDatei(id) {
@@ -319,6 +405,10 @@ $("liste").addEventListener("click", async (e) => {
     await laden(); syncPlanen();
   }
   const vid = el.closest("[data-vid]")?.dataset.vid;
+  if (vid && a === "tiktok") {
+    await anTikTok(el, vid, d.texte.caption);
+    return;
+  }
   if (vid && ["ansehen", "laden", "teilen"].includes(a)) {
     const alt = el.textContent; el.textContent = "…";
     let v;
