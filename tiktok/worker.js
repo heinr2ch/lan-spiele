@@ -208,6 +208,7 @@ async function entwurfHochladen(req, env) {
   if (!r.ok || (d.error && d.error.code !== "ok") || !d.data?.upload_url) {
     const f = new Error("TikTok nimmt den Entwurf nicht an: " + (d.error?.message || d.error?.code || r.status));
     if (d.error?.code === "scope_not_authorized") f.message = "Für Entwürfe fehlt noch die Freigabe – bitte den TikTok-Dienst neu verbinden (/login).";
+    if (d.error?.code === "spam_risk_too_many_pending_share") f.message = "TikTok erlaubt nur 5 offene Entwürfe gleichzeitig. Öffne in TikTok unter Posteingang → Systembenachrichtigungen die wartenden Videos und speichere oder poste sie – oder versuch es morgen wieder.";
     throw f;
   }
   const typ = (req.headers.get("Content-Type") || "video/mp4").split(";")[0];
