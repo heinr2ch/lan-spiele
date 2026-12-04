@@ -1,0 +1,52 @@
+# VORLAGE „Teuer gegen clever“ – Special von Clever gespart. Zeilen mit # werden ignoriert.
+# Jede Szene beginnt mit [art] oder [art: Titel].
+# SPRICH: = das, was du einsprichst (wird Untertitel).
+# Alle anderen Zeilen = das, was im Bild zu sehen ist.
+# Aufbau ist frei – Hauptsache, mindestens ein [duell] ist dabei.
+
+TITEL: Kurzer Titel (wird der Projektname)
+CAPTION: 🆚 Markenwaschmittel gegen Eigenmarke | 🏆 Der Gewinner spart 65 € im Jahr
+HASHTAGS: #teuergegenclever #sparen #geldsparen #clevergespart #shorts
+
+# Großer Text zum Einstieg (mit VS-Knopf)
+[hook]
+Teuer gegen clever: Waschmittel.
+
+# Quiz passt gut vor dem Duell: Wer gewinnt?
+[quiz: Was glaubst du, wäscht sauberer?]
+- Die Marke
+- Die Eigenmarke
+* Kaum ein Unterschied
+SPRICH: Was glaubst du? Marke, Eigenmarke oder kaum ein Unterschied? Richtig: Im Test liegen beide oft gleichauf.
+
+# DAS DUELL: oben teuer, unten clever. „Name | Preis“. Mit - eine kurze Info zur Seite darüber (max. 2).
+# „= Text“ erscheint am Ende in Gold. Stempel „ZU TEUER“ und „CLEVER GEWÄHLT“ kommen automatisch.
+[duell: Waschmittel für 1 Jahr]
+Teuer: Markenwaschmittel | 107 €
+- 0,27 € pro Wäsche
+Clever: Eigenmarke | 42 €
+- 0,11 € pro Wäsche
+= 65 € gespart
+SPRICH: Ein Jahr Markenwaschmittel kostet dich über hundert Euro. Die Eigenmarke wäscht genauso gut und kostet nicht mal die Hälfte.
+
+# Mehrere Runden gehen auch – einfach weitere [duell]-Szenen.
+
+# Große Zahl, die hochzählt
+[zahl: Ersparnis pro Jahr]
+65 €
+= nur durch ein anderes Regal
+SPRICH: Fünfundsechzig Euro im Jahr, nur weil du ein Regal tiefer greifst.
+
+# Weitere Bausteine nach Lust: vergleich, kalender, diagramm, bon, checkliste, tipp, warnung, info, chat, sms
+
+[tipp: So wählst du clever]
+- Grundpreis pro Wäsche vergleichen
+- Testsieger statt Werbung glauben
+SPRICH: So wählst du clever: Schau auf den Grundpreis und nicht auf die Werbung.
+
+# Kommentar-Frage – kommt IMMER direkt vor den Schluss. Jedes Video eine andere Frage.
+[kommentar: Marke oder Eigenmarke – was kaufst du?]
+SPRICH: Und du? Marke oder Eigenmarke? Schreib's in die Kommentare.
+
+[schluss]
+SPRICH: Clever gewählt. Schick das jemandem, der zu viel zahlt.

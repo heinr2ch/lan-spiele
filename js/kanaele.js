@@ -44,6 +44,27 @@ export const KANAELE = {
     aufbau: "Hook, Problem zeigen (z. B. sms/mail/bon mit Kosten), Vergleich vorher/nachher, Ersparnis als Zahl oder kalender, Kostenfallen, Tipps, Kommentar-Frage, Schluss. Für Abwechslung je Skript 1–2 der Bausteine quiz, checkliste, diagramm, bon oder kalender einbauen",
     regeln: "Nur erfundene Anbieter- und Produktnamen, realistische Beispielzahlen, keine Anlage- oder Finanzberatung",
   },
+  duell: {
+    id: "duell",
+    name: "Teuer gegen clever",
+    marke: "TEUER GEGEN CLEVER",
+    stempel: ["CLEVER", "GEWÄHLT"],
+    hashtag: "#teuergegenclever",
+    handle: "@clevergespart",   // Special-Rubrik von Clever gespart
+    hashtags: "#teuergegenclever #sparen #geldsparen #clevergespart #vergleich #shorts",
+    schlusszeile: "Schick das jemandem, der zu viel zahlt.",
+    akzent: "#f5b301",
+    hintergrund: ["#14110a", "#1f1707"],
+    hookSymbol: "vs",
+    stempelAuf: [],              // Stempel kommen im [duell]-Baustein selbst
+    jingle: "sparen",
+    musik: "song:hiphop-beat",
+    titelWarnung: "Kostenfalle",
+    titelTipp: "So wählst du clever",
+    thema: "Duelle: eine teure gegen eine clevere Variante im direkten Vergleich (Produkte, Verträge, Gewohnheiten)",
+    aufbau: "Frei wählbar, aber mindestens ein [duell] als Höhepunkt (Teuer gegen Clever mit Preisen). Möglich: ein großes Duell mit Rechnung danach (zahl, kalender, diagramm), oder 2–3 Duell-Runden hintereinander mit Gesamtsieger. Dazu passend z. B. quiz („Was glaubst du, wer gewinnt?“), bon oder checkliste. Immer: Hook, Kommentar-Frage, Schluss",
+    regeln: "Nur erfundene Marken- und Produktnamen (z. B. „Markenwaschmittel“, „Eigenmarke“), realistische Beispielpreise, fairer Vergleich (gleiche Menge, gleicher Zeitraum), keine Anlage- oder Finanzberatung",
+  },
 };
 
 export const STANDARD_KANAL = "masche";

@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=safe2";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=duell1";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -311,6 +311,7 @@ function zeichneHook(ctx, s, f, dauer) {
   ctx.scale(rein * puls, rein * puls);
   ctx.translate(-B / 2, -(y - 150));
   if (EINSTELLUNGEN.hookSymbol === "euro") muenze(ctx, B / 2, y - 150, 75);
+  else if (EINSTELLUNGEN.hookSymbol === "vs") vsKnopf(ctx, B / 2, y - 150, 80);
   else warnsymbol(ctx, B / 2 - 70, y - 220, 140);
   ctx.restore();
   // Zeilen nacheinander
@@ -651,8 +652,129 @@ function zeichneVergleich(ctx, s, f, dauer) {
   });
 }
 
+// [duell: Titel]  – Teuer gegen Clever, oben/unten mit VS, zwei Stempel
+//   Teuer: Markenwaschmittel | 107 €     (oder „… – 107 €“, der Preis darf auch fehlen)
+//   - kleine Info zur Seite darüber (max. 2)
+//   Clever: Eigenmarke | 42 €
+//   = 65 € gespart
+export const DUELL = { clever: 0.36, stempel1: 0.68, abstand: 0.75 };
+export function duellZeiten(dauer) {
+  const s1 = Math.min(DUELL.stempel1 * dauer, dauer - 1.6);
+  return { clever: DUELL.clever * dauer, s1, s2: Math.min(s1 + DUELL.abstand, dauer - 0.7) };
+}
+function duellLesen(s) {
+  const seiten = [], unten = [];
+  let akt = null;
+  for (const z of s.zeilen) {
+    const m = z.match(/^(teuer|clever)\s*:\s*(.*)$/i);
+    if (m) {
+      let rest = m[2].trim(), preis = "";
+      const t = rest.split(/\s+[|–]\s+/);
+      if (t.length > 1) { preis = t.pop().trim(); rest = t.join(" – ").trim(); }
+      else {
+        const p = rest.match(/^(.*?)[,\s]+(\d[\d.,]*\s*(?:€|EUR|Euro)(?:\s*(?:\/|pro|im)\s*\S+)?)$/i);
+        if (p) { rest = p[1].trim(); preis = p[2].trim(); }
+      }
+      akt = { art: m[1].toLowerCase(), name: rest, preis, infos: [] };
+      seiten.push(akt);
+    } else if (z.startsWith("=")) unten.push(z.slice(1).trim());
+    else if (akt && /^[-•]/.test(z)) akt.infos.push(z.replace(/^[-•]\s*/, ""));
+  }
+  const teuer = seiten.find((x) => x.art === "teuer") || { name: "Teuer", preis: "", infos: [] };
+  const clever = seiten.find((x) => x.art === "clever") || { name: "Clever", preis: "", infos: [] };
+  return { teuer, clever, unten };
+}
+
+function vsKnopf(ctx, cx, cy, r) {
+  kreis(ctx, cx, cy, r, AKZENT());
+  kreis(ctx, cx, cy, r * 0.86, null, "rgba(0,0,0,0.25)", r * 0.07);
+  font(ctx, "Black", Math.round(r * 0.9));
+  ctx.textBaseline = "middle";
+  textMitte(ctx, "VS", cy + 2, "#1a1405", cx);
+  ctx.textBaseline = "top";
+}
+
+function zeichneDuell(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const { teuer, clever, unten } = duellLesen(s);
+  const z = duellZeiten(dauer);
+  if (s.titel) einblenden(ctx, lokal, B / 2, 300, () => { font(ctx, "Black", 54); textMitte(ctx, s.titel.toUpperCase(), 270, WEISS); });
+  const infos = Math.max(teuer.infos.length, clever.infos.length, 0);
+  const x0 = 90, x1 = B - 90, h = 300 + Math.min(2, infos) * 36 + (infos ? 6 : 0);
+  const y1 = 350, y2 = y1 + h + 130, vsY = y1 + h + 65;
+  const karten = [
+    { k: teuer, y: y1, farbe: ROT, label: "TEUER", ab: 0.12, von: -1 },
+    { k: clever, y: y2, farbe: AKZENT(), label: "CLEVER", ab: z.clever, von: 1 },
+  ];
+  karten.forEach(({ k, y, farbe, label, ab, von }, i) => {
+    const alter = lokal - ab;
+    if (alter <= 0) return;
+    const e = easeOut(alter / 0.4);
+    ctx.save();
+    ctx.globalAlpha *= klemmen(alter / 0.2);
+    ctx.translate(von * (1 - e) * 260, 0);
+    const gewonnen = i === 1 && lokal >= z.s2;
+    if (gewonnen) { ctx.shadowColor = farbe; ctx.shadowBlur = 40 + 15 * Math.sin(lokal * 6); }
+    rr(ctx, x0, y, x1, y + h, 40, DUNKEL, farbe, gewonnen ? 9 : 6);
+    ctx.shadowBlur = 0;
+    // Etikett
+    font(ctx, "Black", 34);
+    const lb = breite(ctx, label) + 44;
+    rr(ctx, x0 + 40, y + 34, x0 + 40 + lb, y + 90, 28, farbe);
+    text(ctx, label, x0 + 62, y + 44, i ? "#1a1405" : WEISS);
+    // Name
+    let g = 52; font(ctx, "Bold", g);
+    while (breite(ctx, k.name) > x1 - x0 - 80 && g > 34) { g -= 2; font(ctx, "Bold", g); }
+    text(ctx, umbrechen(ctx, k.name, x1 - x0 - 80)[0] || "", x0 + 40, y + 114, WEISS);
+    // Preis
+    if (k.preis) {
+      let gp = 112; font(ctx, "Black", gp);
+      while (breite(ctx, k.preis) > x1 - x0 - 80 && gp > 60) { gp -= 4; font(ctx, "Black", gp); }
+      text(ctx, k.preis, x0 + 40, y + 178, i ? farbe : WEISS);
+    }
+    font(ctx, "Medium", 32);
+    k.infos.slice(0, 2).forEach((t, j) => text(ctx, "· " + t, x0 + 44, y + (k.preis ? 294 : 190) + j * 36, HELLGRAU));
+    // Verlierer wird grau
+    if (i === 0 && lokal >= z.s1) {
+      rr(ctx, x0, y, x1, y + h, 40, `rgba(10,10,12,${0.5 * klemmen((lokal - z.s1) / 0.3)})`);
+    }
+    ctx.restore();
+  });
+  // VS in der Mitte
+  const va = lokal - (z.clever - 0.1);
+  if (va > 0) {
+    const sk = easeBack(va / 0.35);
+    ctx.save(); ctx.translate(B / 2, vsY); ctx.scale(sk, sk); ctx.translate(-B / 2, -vsY);
+    vsKnopf(ctx, B / 2, vsY, 62);
+    ctx.restore();
+  }
+  // Stempel
+  stempel(ctx, x1 - 195, y1 + 262, lokal - z.s1, 0.55, ["ZU", "TEUER"], ROT);
+  stempel(ctx, x1 - 195, y2 + 262, lokal - z.s2, 0.55, ["CLEVER", "GEWÄHLT"], AKZENT());
+  // Münzregen über dem Gewinner
+  const mr = lokal - z.s2 - 0.1;
+  if (mr > 0 && mr < 2) {
+    for (let k = 0; k < 12; k++) {
+      const x = 130 + ((k * 397) % 820), start = (k % 4) * 0.12;
+      const t = mr - start;
+      if (t <= 0) continue;
+      const yy = vsY - 60 + t * t * 700 + (k % 3) * 30;
+      ctx.save();
+      ctx.globalAlpha *= klemmen((1.9 - mr) / 0.4);
+      ctx.translate(x, yy); ctx.scale(Math.cos(t * 6 + k), 1); ctx.translate(-x, -yy);
+      muenze(ctx, x, yy, 26);
+      ctx.restore();
+    }
+  }
+  // Fazit unten
+  if (unten.length) {
+    const ua = lokal - z.s2 - 0.45;
+    if (ua > 0) einblenden(ctx, ua, B / 2, y2 + h + 55, () => { font(ctx, "Black", 54); textMitte(ctx, unten[0], y2 + h + 30, AKZENT()); });
+  }
+}
+
 // Das Markenzeichen: Stempel „MASCHE ERKANNT“
-export function stempel(ctx, cx, cy, alter, groesse = 1) {
+export function stempel(ctx, cx, cy, alter, groesse = 1, zeilen = null, farbe = null) {
   if (alter < 0) return;
   const e = klemmen(alter / 0.16);
   const sk = groesse * (1 + 1.3 * Math.pow(1 - e, 2));      // von groß auf Normalgröße „aufschlagen“
@@ -666,13 +788,13 @@ export function stempel(ctx, cx, cy, alter, groesse = 1) {
   ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 30;
   rr(ctx, -w / 2, -h / 2, w / 2, h / 2, 28, "rgba(20,8,10,0.55)");
   ctx.shadowBlur = 0;
-  const F = AKZENT();
+  const F = farbe || AKZENT();
   rr(ctx, -w / 2, -h / 2, w / 2, h / 2, 28, null, F, 14);
   rr(ctx, -w / 2 + 20, -h / 2 + 20, w / 2 - 20, h / 2 - 20, 16, null, F, 5);
   font(ctx, "Black", 112);
   ctx.textBaseline = "top";
   // Schrift so groß wie möglich, aber passend zur Stempelbreite
-  const [z1, z2] = EINSTELLUNGEN.stempel;
+  const [z1, z2] = zeilen || EINSTELLUNGEN.stempel;
   let gr = 112;
   font(ctx, "Black", gr);
   const max = Math.max(breite(ctx, z1), breite(ctx, z2));
@@ -1289,6 +1411,7 @@ const ZEICHNER = {
   zahl: zeichneZahl, vergleich: zeichneVergleich,
   quiz: zeichneQuiz, checkliste: zeichneCheckliste, diagramm: zeichneDiagramm, bon: zeichneBon,
   webseite: zeichneWebseite, kalender: zeichneKalender, kommentar: zeichneKommentar,
+  duell: zeichneDuell,
 };
 export const SZENEN_ARTEN = Object.keys(ZEICHNER);
 const HANDY_SZENEN = ["sms", "chat", "anruf", "mail", "webseite"];
@@ -1424,6 +1547,13 @@ export function soundEreignisse(plan) {
     if (idx > 0) liste.push({ t: t0, art: "whoosh" });
     switch (s.typ) {
       case "hook": liste.push({ t: t0 + 0.05, art: "wumms" }); break;
+      case "duell": {
+        const z = duellZeiten(d);
+        liste.push({ t: t0 + 0.12, art: "whoosh" }, { t: t0 + z.clever, art: "whoosh" }, { t: t0 + z.clever + 0.05, art: "wumms" });
+        liste.push({ t: t0 + z.s1, art: "stempel" }, { t: t0 + z.s1 + 0.05, art: "falsch" });
+        liste.push({ t: t0 + z.s2, art: "stempel" }, { t: t0 + z.s2 + 0.1, art: "kasse" }, { t: t0 + z.s2 + 0.15, art: "richtig" });
+        break;
+      }
       case "sms": s.zeilen.forEach((_, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)) + 0.05, art: "sms" })); break;
       case "chat": s.zeilen.forEach((z, i) => liste.push({ t: bei(auftauchen(i, s.zeilen.length)), art: z.startsWith(">") ? "senden" : "empfangen" })); break;
       case "mail": liste.push({ t: t0 + 0.1, art: "mail" }); break;

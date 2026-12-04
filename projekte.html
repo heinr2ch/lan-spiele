@@ -11,7 +11,7 @@
 <title>Projekte – Video-Maker</title>
 <script>
 (function () {
-  var V = "safe2";
+  var V = "duell1";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -21,7 +21,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=safe2">
+<link rel="stylesheet" href="css/style.css?v=duell1">
 </head>
 <body class="uebersicht-seite">
 <header>
@@ -51,6 +51,6 @@
   <video id="videoPlayer" controls playsinline></video>
 </dialog>
 
-<script type="module" src="js/uebersicht.js?v=safe2"></script>
+<script type="module" src="js/uebersicht.js?v=duell1"></script>
 </body>
 </html>

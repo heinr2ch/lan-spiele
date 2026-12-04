@@ -89,6 +89,7 @@ const SZENEN_WIRKUNG = {
 const KANAL_GRUND = {
   masche: { spannung: 1, energie: 0.6, locker: 0.15, verspielt: 0.2, froh: 0, warm: 0 },
   sparen: { spannung: 0.15, energie: 0.35, locker: 0.6, verspielt: 0.4, froh: 0.3, warm: 0.35 },
+  duell: { spannung: 0.35, energie: 0.8, locker: 0.35, verspielt: 0.5, froh: 0.3, warm: 0.1 },
 };
 
 export function skriptStimmung(skript, kanal, szenen = []) {

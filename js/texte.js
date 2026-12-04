@@ -1,6 +1,6 @@
 // Texte zum Hochladen (Titel, Beschreibung, Hashtags, Sprechtext) aus einem Skript erzeugen.
-import { skriptLesen, vorlesetext } from "./render.js?v=safe2";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=safe2";
+import { skriptLesen, vorlesetext } from "./render.js?v=duell1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=duell1";
 
 export function uploadTexte(skript, kanalId) {
   const k = KANAELE[kanalId] || KANAELE[STANDARD_KANAL];
@@ -20,20 +20,21 @@ export function uploadTexte(skript, kanalId) {
 // TikTok-Caption: CAPTION aus dem Skript, sonst aus Titel, Beschreibung und Kommentar-Frage gebaut – mit Emojis
 const EMOJI = /\p{Extended_Pictographic}/u;
 function captionBauen(meta, szenen, tags, kanalId) {
-  const masche = kanalId === "masche";
+  const masche = kanalId === "masche", duell = kanalId === "duell";
   const frage = szenen.find((s) => s.typ === "kommentar")?.titel || "";
   let kern;
   if (meta.CAPTION) kern = meta.CAPTION.replace(/\s*\|\s*/g, "\n");   // „|“ = neue Zeile
   else {
     const titel = meta.TITEL || szenen.find((s) => s.typ === "hook")?.zeilen?.[0] || "";
     const teile = [];
-    if (titel) teile.push(EMOJI.test(titel) ? titel : `${masche ? "🚨" : "💰"} ${titel}`);
-    if (meta.BESCHREIBUNG) teile.push(`${masche ? "⚠️" : "💡"} ${meta.BESCHREIBUNG}`);
+    if (titel) teile.push(EMOJI.test(titel) ? titel : `${masche ? "🚨" : duell ? "🆚" : "💰"} ${titel}`);
+    if (meta.BESCHREIBUNG) teile.push(`${masche ? "⚠️" : duell ? "🏆" : "💡"} ${meta.BESCHREIBUNG}`);
     kern = teile.join("\n\n");
   }
   const cta = frage
     ? `💬 ${frage} Schreib's in die Kommentare 👇`
-    : masche ? "📲 Schick das an jemanden, der es wissen muss 👇" : "📌 Speichern, damit du es nicht vergisst 👇";
+    : masche ? "📲 Schick das an jemanden, der es wissen muss 👇"
+    : duell ? "🤔 Teuer oder clever – was nimmst du? 👇" : "📌 Speichern, damit du es nicht vergisst 👇";
   return [kern, cta, tags].filter(Boolean).join("\n\n");
 }
 
