@@ -116,11 +116,15 @@ function auswertungZeichnen() {
   const handy = `
   <details class="tiktok-ohne">
     <summary>📱 Handy-Hinweise</summary>
-    <p class="klein-text">Wenn ein geplantes Video 30 Minuten nach der Zeit nicht auf TikTok ist, bekommst du eine Nachricht aufs Handy.</p>
+    <p class="klein-text">Du bekommst Nachrichten aufs Handy, wenn …<br>
+      ✅ ein geplantes Video online ist · ⚠ es 30 Minuten nach der Zeit noch fehlt<br>
+      🎉 ein Video 1.000, 5.000, 10.000 … Aufrufe knackt · 🚀 ein Video gerade viral geht (1.000+ Aufrufe pro Stunde)<br>
+      👥 du 100, 500, 1.000 … Follower erreichst · 📊 um 22 Uhr: dein Tagesrückblick</p>
     <ol class="klein-text">
       <li>App <b>ntfy</b> installieren (kostenlos, App Store / Play Store).</li>
       <li>In der App auf <b>+</b> tippen und als Thema eintragen: <code>${html(T.NTFY_THEMA)}</code></li>
       <li>Hier testen: <button class="klein" data-t="test">Test-Nachricht schicken</button> <span id="testInfo"></span></li>
+      <li>Für Follower-Meilensteine: TikTok-Dienst einmal neu verbinden (<a href="${html(T.dienst())}/login" target="_blank">hier</a>) – dabei die Follower-Zahl freigeben.</li>
     </ol>
   </details>`;
   if (paare.length < 2) { el.innerHTML = handy; return; }

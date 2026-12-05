@@ -12,7 +12,10 @@
 //   GET  /entwurf?id=…   Stand des Entwurf-Uploads                              (nur mit GitHub-Anmeldung)
 //   POST /plan           geplante Videos melden – für die Handy-Erinnerung     (nur mit GitHub-Anmeldung)
 //   GET  /test-hinweis   schickt eine Test-Nachricht ans Handy                  (nur mit GitHub-Anmeldung)
-//   alle 15 Minuten      prüft, ob geplante Videos online sind; sonst Hinweis aufs Handy (ntfy)
+//   alle 15 Minuten      Handy-Hinweise über ntfy:
+//                          ✅ geplantes Video ist online   ⚠ geplantes Video fehlt nach 30 Min.
+//                          🎉 Aufruf-Meilensteine          🚀 Video geht gerade viral
+//                          👥 Follower-Meilensteine        📊 Tagesrückblick um 22 Uhr
 //
 // Einstellungen im Worker (siehe ANLEITUNG.md):
 //   TIKTOK_CLIENT_KEY      (Geheimnis) Client Key aus dem TikTok-Entwicklerportal
@@ -57,7 +60,7 @@ export default {
         if (pfad === "/entwurf-log") return json((await env.TIKTOK.get("uploads", "json")) || [], 200, cors);
         if (pfad === "/plan" && req.method === "POST") return json(await planSpeichern(req, env), 200, cors);
         if (pfad === "/test-hinweis") {
-          await hinweis(env, "✅ Test vom Video-Maker", "So sehen die Hinweise aus, wenn ein geplantes Video nicht online gegangen ist.");
+          await hinweis(env, "✅ Test vom Video-Maker", "Hinweise sind aktiv: Video online/fehlt, Meilensteine, viral, Follower und Tagesrückblick um 22 Uhr.");
           return json({ ok: true }, 200, cors);
         }
       }
@@ -70,7 +73,7 @@ export default {
 
   // Zeitplan (in Cloudflare: Trigger → Cron „*/15 * * * *“)
   async scheduled(ereignis, env, ctx) {
-    ctx.waitUntil(planPruefen(env));
+    ctx.waitUntil(alle15Minuten(env));
   },
 };
 
@@ -80,7 +83,7 @@ async function login(url, env) {
   await env.TIKTOK.put("state:" + state, "1", { expirationTtl: 600 });
   const ziel = new URL("https://www.tiktok.com/v2/auth/authorize/");
   ziel.searchParams.set("client_key", env.TIKTOK_CLIENT_KEY);
-  ziel.searchParams.set("scope", "user.info.basic,video.list,video.upload");
+  ziel.searchParams.set("scope", "user.info.basic,user.info.stats,video.list,video.upload");
   ziel.searchParams.set("response_type", "code");
   ziel.searchParams.set("redirect_uri", url.origin + "/callback");
   ziel.searchParams.set("state", state);
@@ -276,32 +279,151 @@ async function planSpeichern(req, env) {
 const normal = (t) => String(t || "").toLowerCase().replace(/#[\p{L}\p{N}_]+/gu, " ").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, " ")
   .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, " ").trim();
 
-async function planPruefen(env) {
-  const plan = (await env.TIKTOK.get("plan", "json")) || [];
-  const jetzt = Date.now();
-  const faellig = plan.filter((p) => !p.gemeldet && p.zeit && p.zeit + KULANZ_MIN * 60000 < jetzt && p.zeit > jetzt - 24 * 3600000);
-  if (!faellig.length || !env.NTFY_THEMA) return;
+async function alle15Minuten(env) {
+  if (!env.NTFY_THEMA) return;
   let liste;
   try { liste = (await videos(env, true)).videos; } catch (e) { return; }
+  const aufgaben = [() => planPruefen(env, liste), () => statistik(env, liste)];
+  for (const a of aufgaben) { try { await a(); } catch (e) { console.log("Hinweise:", e.message); } }
+}
+
+const uhrzeit = (ms) => new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+const zahl = (n) => Number(n || 0).toLocaleString("de-DE");
+
+async function planPruefen(env, liste) {
+  const plan = (await env.TIKTOK.get("plan", "json")) || [];
+  const jetzt = Date.now();
+  // offen = noch nichts gemeldet, oder als fehlend gemeldet (kommt vielleicht doch noch)
+  const offen = plan.filter((p) => p.zeit && p.zeit <= jetzt && p.zeit > jetzt - 24 * 3600000 && p.gemeldet !== "online");
   let geaendert = false;
-  for (const p of faellig) {
+  const vergeben = new Set();
+  // erst nach Namen zuordnen, dann nach Uhrzeit – jedes Video nur einmal
+  const treffer = new Map();
+  for (const p of offen) {
     const name = normal(p.name);
-    const da = liste.some((v) => Math.abs(v.zeit - p.zeit) <= 20 * 60000 || (name.length >= 12 && normal(v.titel + " " + v.text).includes(name)));
-    if (da) { p.gemeldet = "online"; geaendert = true; continue; }
-    const uhr = new Date(p.zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
-    await hinweis(env, "⚠ Video nicht online", `„${p.name}“ war für ${uhr} Uhr geplant, ist aber nicht auf TikTok zu sehen.`);
-    p.gemeldet = "fehlt";
-    geaendert = true;
+    const v = name.length >= 12 && liste.find((v) => !vergeben.has(v.id) && normal(v.titel + " " + v.text).includes(name));
+    if (v) { treffer.set(p, v); vergeben.add(v.id); }
+  }
+  for (const p of offen.sort((a, b) => a.zeit - b.zeit)) {
+    if (treffer.has(p)) continue;
+    const v = liste.find((v) => !vergeben.has(v.id) && Math.abs(v.zeit - p.zeit) <= 20 * 60000);
+    if (v) { treffer.set(p, v); vergeben.add(v.id); }
+  }
+  for (const p of offen) {
+    const v = treffer.get(p);
+    if (v) {
+      const spaet = p.gemeldet === "fehlt";
+      await hinweis(env, spaet ? "✅ Jetzt doch online" : "✅ Video ist online", `„${p.name}“ ist ${spaet ? "jetzt doch" : "seit " + uhrzeit(v.zeit) + " Uhr"} auf TikTok zu sehen.`, ["white_check_mark"], 3, v.link);
+      p.gemeldet = "online"; geaendert = true;
+    } else if (!p.gemeldet && p.zeit + KULANZ_MIN * 60000 < jetzt) {
+      await hinweis(env, "⚠ Video nicht online", `„${p.name}“ war für ${uhrzeit(p.zeit)} Uhr geplant, ist aber nicht auf TikTok zu sehen.`, ["warning"], 4);
+      p.gemeldet = "fehlt"; geaendert = true;
+    }
   }
   if (geaendert) await env.TIKTOK.put("plan", JSON.stringify(plan));
 }
 
-async function hinweis(env, titel, text) {
+// ------------------------------------------------------------------ Meilensteine, viral, Follower, Tagesrückblick
+const AUFRUF_STUFEN = [1000, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000, 10000000];
+const FOLLOWER_STUFEN = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+const VIRAL_PRO_STUNDE = 1000;     // so viele neue Aufrufe in einer Stunde = „geht gerade viral“
+const VIRAL_PAUSE_STD = 6;         // danach frühestens wieder melden
+const RUECKBLICK_STUNDE = 22;
+
+const stufe = (wert, stufen) => stufen.filter((s) => wert >= s).length;   // 0 = noch keine erreicht
+const kurz = (v) => (v.titel || v.text || "Dein Video").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim().slice(0, 60) || "Dein Video";
+function berlin(ms) {
+  const t = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(new Date(ms));
+  const g = (n) => t.find((x) => x.type === n)?.value;
+  return { datum: `${g("year")}-${g("month")}-${g("day")}`, stunde: Number(g("hour")) % 24 };
+}
+
+async function follower(env) {
+  const t = await env.TIKTOK.get("token", "json");
+  if (!t || !String(t.rechte).includes("user.info.stats")) return null;   // Freigabe fehlt → einfach überspringen
+  const token = await gueltigerToken(env);
+  const r = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=follower_count", { headers: { Authorization: "Bearer " + token } });
+  const d = await r.json().catch(() => ({}));
+  return d.data?.user?.follower_count ?? null;
+}
+
+async function statistik(env, liste) {
+  const jetzt = Date.now();
+  const st = (await env.TIKTOK.get("statistik", "json")) || { v: {}, f: null, tag: null };
+  const erster = !st.start;            // beim allerersten Lauf nur merken, nichts melden
+  st.start = st.start || jetzt;
+  const meldungen = [];
+
+  for (const v of liste) {
+    if (v.aufrufe == null) continue;
+    const s = st.v[v.id] || (st.v[v.id] = { m: stufe(v.aufrufe, AUFRUF_STUFEN), h: [], viral: 0 });
+    // Meilenstein
+    const m = stufe(v.aufrufe, AUFRUF_STUFEN);
+    if (m > s.m) {
+      if (!erster) meldungen.push(["🎉 " + zahl(AUFRUF_STUFEN[m - 1]) + " Aufrufe!", `„${kurz(v)}“ hat ${zahl(AUFRUF_STUFEN[m - 1])} Aufrufe geknackt (jetzt ${zahl(v.aufrufe)}, ${zahl(v.likes)} Likes).`, ["tada"], 4, v.link]);
+      s.m = m;
+    }
+    // viral: Zuwachs in der letzten Stunde
+    s.h = [...s.h.filter(([t]) => t > jetzt - 2 * 3600000), [jetzt, v.aufrufe]];
+    const alt = s.h.find(([t]) => t <= jetzt - 55 * 60000);
+    if (alt) {
+      const plus = v.aufrufe - alt[1];
+      const proStd = Math.round(plus / ((jetzt - alt[0]) / 3600000));
+      if (proStd >= VIRAL_PRO_STUNDE && jetzt - (s.viral || 0) > VIRAL_PAUSE_STD * 3600000) {
+        meldungen.push(["🚀 Video geht gerade ab", `„${kurz(v)}“: +${zahl(proStd)} Aufrufe in der letzten Stunde (jetzt ${zahl(v.aufrufe)}). Guter Moment, auf Kommentare zu antworten!`, ["rocket"], 5, v.link]);
+        s.viral = jetzt;
+      }
+    }
+  }
+  // alte Videos ohne Daten nicht ewig mitschleppen
+  const ids = new Set(liste.map((v) => v.id));
+  for (const id of Object.keys(st.v)) if (!ids.has(id)) delete st.v[id];
+
+  // Follower
+  let fol = null;
+  try { fol = await follower(env); } catch (e) { /* egal */ }
+  if (fol != null) {
+    const m = stufe(fol, FOLLOWER_STUFEN);
+    if (st.f == null) st.f = m;
+    else if (m > st.f) {
+      meldungen.push(["👥 " + zahl(FOLLOWER_STUFEN[m - 1]) + " Follower!", `Clever gespart hat jetzt ${zahl(fol)} Follower. Weiter so!`, ["busts_in_silhouette"], 4]);
+      st.f = m;
+    }
+  }
+
+  // Tagesrückblick: Stand zu Tagesbeginn merken, um 22 Uhr vergleichen
+  const b = berlin(jetzt);
+  const stand = () => ({ datum: b.datum, aufrufe: Object.fromEntries(liste.map((v) => [v.id, [v.aufrufe || 0, v.likes || 0, v.kommentare || 0]])), follower: fol, gesendet: false });
+  if (!st.tag || st.tag.datum !== b.datum) st.tag = stand();
+  else if (b.stunde >= RUECKBLICK_STUNDE && !st.tag.gesendet) {
+    let aufrufe = 0, likes = 0, komm = 0, bestes = null;
+    for (const v of liste) {
+      const [a0, l0, k0] = st.tag.aufrufe[v.id] || [0, 0, 0];
+      const plus = (v.aufrufe || 0) - a0;
+      aufrufe += plus; likes += (v.likes || 0) - l0; komm += (v.kommentare || 0) - k0;
+      if (!bestes || plus > bestes.plus) bestes = { v, plus };
+    }
+    const neu = liste.filter((v) => berlin(v.zeit).datum === b.datum).length;
+    const zeilen = [
+      `👀 ${zahl(aufrufe)} Aufrufe · ❤️ ${zahl(likes)} Likes · 💬 ${zahl(komm)} Kommentare`,
+      neu ? `🎬 ${neu} neue${neu === 1 ? "s" : ""} Video${neu === 1 ? "" : "s"} heute` : "🎬 heute kein neues Video",
+    ];
+    if (fol != null && st.tag.follower != null) zeilen.push(`👥 ${fol - st.tag.follower >= 0 ? "+" : ""}${zahl(fol - st.tag.follower)} Follower (jetzt ${zahl(fol)})`);
+    if (bestes && bestes.plus > 0) zeilen.push(`🏆 Bestes Video: „${kurz(bestes.v)}“ (+${zahl(bestes.plus)})`);
+    meldungen.push(["📊 Dein Tag auf TikTok", zeilen.join("\n"), ["bar_chart"], 3, "https://heinr2ch.github.io/lan-spiele/projekte.html"]);
+    st.tag.gesendet = true;
+  }
+
+  await env.TIKTOK.put("statistik", JSON.stringify(st));
+  for (const m of meldungen.slice(0, 5)) await hinweis(env, ...m);
+}
+
+async function hinweis(env, titel, text, tags = ["clapper"], prio = 3, link = "") {
   if (!env.NTFY_THEMA) throw new Error("Für Handy-Hinweise fehlt NTFY_THEMA.");
   await fetch("https://ntfy.sh/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ topic: env.NTFY_THEMA, title: titel, message: text, tags: ["clapper"], click: "https://heinr2ch.github.io/lan-spiele/projekte.html" }),
+    body: JSON.stringify({ topic: env.NTFY_THEMA, title: titel, message: text, tags, priority: prio, click: link || "https://heinr2ch.github.io/lan-spiele/projekte.html" }),
   });
 }
 

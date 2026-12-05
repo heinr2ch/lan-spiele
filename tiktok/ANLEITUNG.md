@@ -29,7 +29,7 @@ der den geheimen TikTok-Schlüssel aufbewahrt. Dauer: ca. 20 Minuten.
 4. **Add products** → **Login Kit** hinzufügen.
    - Bei **Login Kit → Web → Redirect URI** eintragen: deine Cloudflare-Adresse + `/callback`,
      z. B. `https://videomaker-tiktok.deinname.workers.dev/callback`
-5. Unter **Scopes** prüfen, dass `user.info.basic` und `video.list` angehakt sind
+5. Unter **Scopes** prüfen, dass `user.info.basic`, `user.info.stats` (für Follower-Hinweise) und `video.list` angehakt sind
    (falls `video.list` fehlt: zusätzlich das Produkt **Display API** / **TikTok API** hinzufügen).
 6. **Sandbox settings → Target users → Add account** → dein Konto **@clevergespart** hinzufügen.
    (Kann bis zu einer Stunde dauern, bis es angezeigt wird.)
