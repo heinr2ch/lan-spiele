@@ -4,7 +4,7 @@
 // Wichtig: TikTok zeigt über die Schnittstelle nur Videos, die schon ÖFFENTLICH online sind.
 // Geplante Videos sieht man dort nicht – „Geplant“ kommt deshalb weiter aus dem Video-Maker selbst.
 
-import * as S from "./sync.js?v=hinweise1";
+import * as S from "./sync.js?v=hinweise2";
 
 // Adresse des Dienstes (kann auf der Projekte-Seite überschrieben werden, wird dann im Browser gemerkt)
 export const STANDARD_DIENST = "https://videomaker-tiktok.julian-heinrich243.workers.dev";

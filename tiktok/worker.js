@@ -324,7 +324,7 @@ async function planPruefen(env, liste) {
 }
 
 // ------------------------------------------------------------------ Meilensteine, viral, Follower, Tagesrückblick
-const AUFRUF_STUFEN = [1000, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000, 10000000];
+const AUFRUF_STUFEN = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000, 10000000];
 const FOLLOWER_STUFEN = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 const VIRAL_PRO_STUNDE = 1000;     // so viele neue Aufrufe in einer Stunde = „geht gerade viral“
 const VIRAL_PAUSE_STD = 6;         // danach frühestens wieder melden
@@ -352,6 +352,11 @@ async function statistik(env, liste) {
   const st = (await env.TIKTOK.get("statistik", "json")) || { v: {}, f: null, tag: null };
   const erster = !st.start;            // beim allerersten Lauf nur merken, nichts melden
   st.start = st.start || jetzt;
+  const STUFEN_VERSION = 2;            // Stufen geändert → Stand einmal still neu setzen (keine doppelten Meldungen)
+  if (st.stufen !== STUFEN_VERSION) {
+    for (const v of liste) if (st.v[v.id] && v.aufrufe != null) st.v[v.id].m = stufe(v.aufrufe, AUFRUF_STUFEN);
+    st.stufen = STUFEN_VERSION;
+  }
   const meldungen = [];
 
   for (const v of liste) {

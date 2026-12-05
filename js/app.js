@@ -1,16 +1,16 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=hinweise1";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=hinweise1";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=hinweise1";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=hinweise1";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=hinweise1";
-import { Studio } from "./studio.js?v=hinweise1";
-import * as P from "./projekte.js?v=hinweise1";
-import * as S from "./sync.js?v=hinweise1";
-import * as T from "./tiktok.js?v=hinweise1";
-import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=hinweise1";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=hinweise1";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=hinweise1";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=hinweise1";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=hinweise2";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=hinweise2";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=hinweise2";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=hinweise2";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=hinweise2";
+import { Studio } from "./studio.js?v=hinweise2";
+import * as P from "./projekte.js?v=hinweise2";
+import * as S from "./sync.js?v=hinweise2";
+import * as T from "./tiktok.js?v=hinweise2";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=hinweise2";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=hinweise2";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=hinweise2";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=hinweise2";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -77,7 +77,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=hinweise1`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=hinweise2`);
   return r.text();
 }
 

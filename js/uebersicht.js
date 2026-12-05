@@ -1,9 +1,9 @@
 // Projekt-Übersicht: alle Projekte aller Kanäle, Status, Texte zum Hochladen, Videos.
-import * as P from "./projekte.js?v=hinweise1";
-import * as S from "./sync.js?v=hinweise1";
-import { KANAELE } from "./kanaele.js?v=hinweise1";
-import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=hinweise1";
-import * as T from "./tiktok.js?v=hinweise1";
+import * as P from "./projekte.js?v=hinweise2";
+import * as S from "./sync.js?v=hinweise2";
+import { KANAELE } from "./kanaele.js?v=hinweise2";
+import { uploadTexte, STATUS, projektStatus, anzeigeName } from "./texte.js?v=hinweise2";
+import * as T from "./tiktok.js?v=hinweise2";
 
 const $ = (id) => document.getElementById(id);
 const html = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -118,7 +118,7 @@ function auswertungZeichnen() {
     <summary>📱 Handy-Hinweise</summary>
     <p class="klein-text">Du bekommst Nachrichten aufs Handy, wenn …<br>
       ✅ ein geplantes Video online ist · ⚠ es 30 Minuten nach der Zeit noch fehlt<br>
-      🎉 ein Video 1.000, 5.000, 10.000 … Aufrufe knackt · 🚀 ein Video gerade viral geht (1.000+ Aufrufe pro Stunde)<br>
+      🎉 ein Video 500, 1.000, 2.500, 5.000 … Aufrufe knackt · 🚀 ein Video gerade viral geht (1.000+ Aufrufe pro Stunde)<br>
       👥 du 100, 500, 1.000 … Follower erreichst · 📊 um 22 Uhr: dein Tagesrückblick</p>
     <ol class="klein-text">
       <li>App <b>ntfy</b> installieren (kostenlos, App Store / Play Store).</li>
