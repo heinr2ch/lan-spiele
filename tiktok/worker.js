@@ -328,8 +328,7 @@ async function planPruefen(env, liste) {
   for (const p of offen) {
     const v = treffer.get(p);
     if (v) {
-      const spaet = p.gemeldet === "fehlt";
-      await hinweis(env, spaet ? "✅ Jetzt doch online" : "✅ Video ist online", `„${p.name}“ ist ${spaet ? "jetzt doch" : "seit " + uhrzeit(v.zeit) + " Uhr"} auf TikTok zu sehen.`, ["white_check_mark"], 3, v.link);
+      // die „ist online“-Meldung kommt aus statistik() (jedes neue Video) – hier nur merken
       p.gemeldet = "online"; geaendert = true;
     } else if (!p.gemeldet && p.zeit + KULANZ_MIN * 60000 < jetzt) {
       await hinweis(env, "⚠ Video nicht online", `„${p.name}“ war für ${uhrzeit(p.zeit)} Uhr geplant, ist aber nicht auf TikTok zu sehen.`, ["warning"], 4);
@@ -377,6 +376,10 @@ async function statistik(env, liste) {
 
   for (const v of liste) {
     if (v.aufrufe == null) continue;
+    if (!st.v[v.id] && !erster && v.zeit > jetzt - 24 * 3600000) {
+      // neu aufgetaucht = geplantes (oder direkt gepostetes) Video ist jetzt online
+      meldungen.push(["✅ Video ist online", `„${kurz(v)}“ ist seit ${uhrzeit(v.zeit)} Uhr auf TikTok zu sehen.`, ["white_check_mark"], 3, v.link]);
+    }
     const s = st.v[v.id] || (st.v[v.id] = { m: stufe(v.aufrufe, AUFRUF_STUFEN), h: [], viral: 0 });
     // Meilenstein
     const m = stufe(v.aufrufe, AUFRUF_STUFEN);
@@ -436,7 +439,7 @@ async function statistik(env, liste) {
   }
 
   await env.TIKTOK.put("statistik", JSON.stringify(st));
-  for (const m of meldungen.slice(0, 5)) await hinweis(env, ...m);
+  for (const m of meldungen.slice(0, 8)) await hinweis(env, ...m);
 }
 
 async function hinweis(env, titel, text, tags = ["clapper"], prio = 3, link = "") {
