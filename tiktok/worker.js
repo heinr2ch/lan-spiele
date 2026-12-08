@@ -23,6 +23,7 @@
 //   ERLAUBTE_SEITE         (Text) https://heinr2ch.github.io
 //   GITHUB_NUTZER          (Text) heinr2ch – nur wer mit diesem GitHub-Konto angemeldet ist, darf hochladen
 //   NTFY_THEMA             (Geheimnis) Name des Kanals in der ntfy-App fürs Handy
+//   NTFY_TOKEN             (Geheimnis, optional) Zugangs-Token eines kostenlosen ntfy.sh-Kontos
 //   TIKTOK                 (KV-Speicher) Anmelde-Daten, Video-Liste, Plan
 
 const FELDER = "id,title,video_description,create_time,share_url,cover_image_url,duration,view_count,like_count,comment_count,share_count";
@@ -48,7 +49,8 @@ export default {
       if (pfad === "/callback") return await callback(url, env);
       if (pfad === "/status") {
         const t = await env.TIKTOK.get("token", "json");
-        return json({ verbunden: !!t, seit: t?.verbunden || null, rechte: t?.rechte || "", hinweise: !!env.NTFY_THEMA }, 200, cors);
+        const lauf = await env.TIKTOK.get("lauf", "json");
+        return json({ verbunden: !!t, seit: t?.verbunden || null, rechte: t?.rechte || "", hinweise: !!env.NTFY_THEMA, letzterLauf: lauf }, 200, cors);
       }
       if (pfad === "/videos") return json(await videos(env, url.searchParams.has("frisch")), 200, cors);
 
@@ -61,7 +63,7 @@ export default {
         if (pfad === "/plan" && req.method === "POST") return json(await planSpeichern(req, env), 200, cors);
         if (pfad === "/test-hinweis") {
           await hinweis(env, "✅ Test vom Video-Maker", "Hinweise sind aktiv: Video online/fehlt, Meilensteine, viral, Follower und Tagesrückblick um 22 Uhr.");
-          return json({ ok: true }, 200, cors);
+          return json({ ok: true, ntfy: NTFY_LOG.splice(0) }, 200, cors);
         }
       }
       return seite("TikTok-Dienst", `<p>Dieser Dienst läuft. <a href="/login">Mit TikTok verbinden</a></p>`);
@@ -279,12 +281,26 @@ async function planSpeichern(req, env) {
 const normal = (t) => String(t || "").toLowerCase().replace(/#[\p{L}\p{N}_]+/gu, " ").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, " ")
   .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, " ").trim();
 
+// Protokoll des letzten Laufs – sichtbar unter /status (hilft bei der Fehlersuche)
+const NTFY_LOG = [];
 async function alle15Minuten(env) {
-  if (!env.NTFY_THEMA) return;
+  const lauf = { start: Date.now(), schritt: "videos holen", fehler: [] };
+  if (!env.NTFY_THEMA) { lauf.fehler.push("NTFY_THEMA fehlt"); await env.TIKTOK.put("lauf", JSON.stringify(lauf)); return; }
+  await env.TIKTOK.put("lauf", JSON.stringify(lauf));
   let liste;
-  try { liste = (await videos(env, true)).videos; } catch (e) { return; }
-  const aufgaben = [() => planPruefen(env, liste), () => statistik(env, liste)];
-  for (const a of aufgaben) { try { await a(); } catch (e) { console.log("Hinweise:", e.message); } }
+  try { liste = (await videos(env, true)).videos; }
+  catch (e) { lauf.fehler.push("Videos: " + e.message); await env.TIKTOK.put("lauf", JSON.stringify(lauf)); return; }
+  // nur die letzten 60 Tage auswerten (alte Videos kosten nur Rechenzeit)
+  const neu = liste.filter((v) => v.zeit > Date.now() - 60 * 86400000);
+  for (const [name, a] of [["plan", () => planPruefen(env, liste)], ["statistik", () => statistik(env, neu)]]) {
+    lauf.schritt = name;
+    try { await a(); } catch (e) { lauf.fehler.push(name + ": " + e.message); }
+  }
+  lauf.schritt = "fertig";
+  lauf.ende = Date.now();
+  lauf.videos = liste.length;
+  lauf.ntfy = NTFY_LOG.splice(0);
+  await env.TIKTOK.put("lauf", JSON.stringify(lauf));
 }
 
 const uhrzeit = (ms) => new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
@@ -425,11 +441,17 @@ async function statistik(env, liste) {
 
 async function hinweis(env, titel, text, tags = ["clapper"], prio = 3, link = "") {
   if (!env.NTFY_THEMA) throw new Error("Für Handy-Hinweise fehlt NTFY_THEMA.");
-  await fetch("https://ntfy.sh/", {
+  const kopf = { "Content-Type": "application/json" };
+  if (env.NTFY_TOKEN) kopf.Authorization = "Bearer " + env.NTFY_TOKEN;   // optional: eigenes ntfy-Konto (höhere Limits)
+  const r = await fetch("https://ntfy.sh/", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: kopf,
     body: JSON.stringify({ topic: env.NTFY_THEMA, title: titel, message: text, tags, priority: prio, click: link || "https://heinr2ch.github.io/lan-spiele/projekte.html" }),
   });
+  const eintrag = { titel, status: r.status };
+  if (!r.ok) eintrag.antwort = (await r.text().catch(() => "")).slice(0, 200);
+  NTFY_LOG.push(eintrag);
+  if (!r.ok) throw new Error(`ntfy antwortet ${r.status}: ${eintrag.antwort}`);
 }
 
 // ------------------------------------------------------------------ Helfer
