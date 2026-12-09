@@ -14,7 +14,7 @@
 <script>
 // Neue Version automatisch laden, auch wenn das Gerät eine alte Seite gespeichert hat
 (function () {
-  var V = "rand1";
+  var V = "bausteine3";
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.v && j.v !== V) {
       var u = new URL(location.href);
@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e63946%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=rand1">
+<link rel="stylesheet" href="css/style.css?v=bausteine3">
 </head>
 <body>
 <header>
@@ -94,6 +94,17 @@
           <li><code>[webseite: Seitenname]</code> 1. Zeile = Adresse, dann Text, <code>Feld: Benutzername</code>, <code>! Knopf</code>, <code>Warnung: Falsche Adresse!</code></li>
           <li><code>[kalender: Titel]</code> <code>60 € pro Monat</code>, optional <code>12 Monate</code> und <code>= Text</code> – Monate blättern, Summe wächst</li>
           <li><code>[duell: Titel]</code> Teuer gegen Clever: <code>Teuer: Markenprodukt | 107 €</code>, <code>Clever: Eigenmarke | 42 €</code>, je Seite optional <code>- Info</code>, unten <code>= 65 € gespart</code> – Stempel „ZU TEUER“ und „CLEVER GEWÄHLT“ (vor allem für „Teuer gegen clever“)</li>
+          <li><code>[konto: Bank]</code> Banking-App: <code>Kontostand: 1.240,00 €</code>, Buchungen wie <code>- Streaming Plus: 39,90 €</code> (<code>+</code> = Gutschrift), <code>= Text</code> – Kontostand fällt live</li>
+          <li><code>[bewertungen: Shop]</code> Zeilen wie <code>5: Super Shop!</code> (Sterne: Text), <code>Warnung: Alle am selben Tag!</code></li>
+          <li><code>[suche: Suchbegriff]</code> tippt sich selbst; Treffer <code>adresse | Titel</code>, Anzeige mit <code>!</code> davor, <code>Warnung: …</code></li>
+          <li><code>[kianruf: Mama]</code> Anruf mit KI-Stimme: Zeilen = was die Stimme sagt (max. 2), <code>Warnung: Das ist eine KI-Stimme!</code> → Stempel</li>
+          <li><code>[eilmeldung: Schlagzeile]</code> rotes Nachrichten-Banner, weitere Zeilen laufen im Laufband</li>
+          <li><code>[mythos: Behauptung]</code> Karte dreht sich: <code>Falsch: Erklärung</code> oder <code>Richtig: Erklärung</code></li>
+          <li><code>[preisschild: Produkt]</code> <code>Vorher: 89,99 €</code>, <code>Jetzt: 49,99 €</code>, optional <code>= Text</code> – Rabatt wird automatisch berechnet</li>
+          <li><code>[sparschwein: Titel]</code> Betrag wie <code>600 €</code>, optional <code>= Text</code> – Münzen fallen rein, Betrag zählt hoch</li>
+          <li><code>[waage: Titel]</code> <code>Links: Name</code> / <code>Rechts: Name</code> mit Punkten <code>- …</code> (max. 3), optional <code>Gewinner: Rechts</code></li>
+          <li><code>[timer: Titel]</code> z. B. <code>3 Tage</code>, <code>12 Stunden</code>, <code>30 Minuten</code>, optional <code>= Text</code> – Countdown tickt</li>
+          <li><b>In jeder Szene:</b> <code>Kreis: Text</code> kreist genau diesen Text rot ein (mit Pfeil und Zoom), z. B. <code>Kreis: dhl-zoll.example</code></li>
           <li><code>[kommentar: Frage an die Zuschauer]</code> Aufruf zum Kommentieren – gehört direkt vor den Schluss</li>
           <li><code>[schluss]</code> Abschluss mit Stempel und Liken/Teilen/Folgen</li>
         </ul>
@@ -270,7 +281,7 @@
     <video id="videoPlayer" controls playsinline></video>
   </div>
 </div>
-<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version rand1</footer>
-<script type="module" src="js/app.js?v=rand1"></script>
+<footer>Schrift: Inter (SIL Open Font License) · Video-Maker · Version bausteine3</footer>
+<script type="module" src="js/app.js?v=bausteine3"></script>
 </body>
 </html>

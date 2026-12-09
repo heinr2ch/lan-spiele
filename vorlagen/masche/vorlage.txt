@@ -87,6 +87,50 @@ Enkeltrick: 25 %
 = Beispielzahlen
 SPRICH: Diese Maschen sind besonders verbreitet.
 
+# Rot einkreisen: in JEDER Szene möglich – „Kreis: Text“ (genau so, wie er in der Szene steht)
+# Beispiel in einer SMS-Szene:  Kreis: dhl-zoll.example
+
+# Banking-App: Kontostand fällt bei jeder Abbuchung. "- Name: Betrag" = Abbuchung, "+ Name: Betrag" = Gutschrift.
+[konto: Meine Bank]
+Kontostand: 1.240,00 €
+- Streaming Plus: 39,90 €
+- Gratis-Test Spiele: 49,99 €
+= Wohin ist mein Geld?
+SPRICH: Und plötzlich gehen jeden Monat Beträge ab, die du nie bestellt hast.
+
+# Fake-Bewertungen: "Sterne: Text". Warnung erscheint am Ende rot.
+[bewertungen: Technik-Outlet24]
+5: Super Shop, schnelle Lieferung!
+5: Super Shop, sehr schnelle Lieferung!
+Warnung: Alle am selben Tag geschrieben!
+SPRICH: Lauter Fünf-Sterne-Bewertungen – aber alle klingen gleich.
+
+# Suche: Titel = Suchbegriff. Treffer "adresse | Titel", "!" davor = Anzeige (die Falle).
+[suche: kfz steuer bezahlen]
+! kfz-steuer-online.example | KFZ-Steuer jetzt online bezahlen
+zoll.de | Kfz-Steuer – Zoll online
+Warnung: Die Anzeige ist die Falle!
+Kreis: kfz-steuer-online.example
+SPRICH: Ganz oben steht eine Anzeige – und genau die ist die Falle.
+
+# KI-Anruf: Zeilen = was die gefälschte Stimme sagt (max. 2). Warnung → Stempel „KI-Stimme erkannt“.
+[kianruf: Mama]
+„Ich hatte einen Unfall, ich brauche dringend Geld!“
+Warnung: Das ist eine KI-Stimme!
+SPRICH: Die Stimme klingt genau wie deine Mutter. Aber sie ist mit KI gefälscht.
+
+# Eilmeldung: Titel = Schlagzeile, weitere Zeilen laufen im Laufband.
+[eilmeldung: Neue Paket-SMS im Umlauf]
+Betrüger verschicken gefälschte Zoll-Nachrichten
+Niemals auf Links klicken
+SPRICH: Gerade im Umlauf: eine neue Paket-SMS.
+
+# Countdown: "3 Tage", "12 Stunden", "30 Minuten". Betrüger machen gern Zeitdruck.
+[timer: Angeblich gesperrt in]
+30 Minuten
+= Echte Banken setzen dir keine Frist per SMS
+SPRICH: Der Countdown soll dich unter Druck setzen.
+
 # Kommentar-Frage – kommt IMMER direkt vor den Schluss. Jedes Video eine andere Frage.
 [kommentar: Hast du so eine SMS auch schon bekommen?]
 SPRICH: Hast du so eine SMS auch schon bekommen? Schreib's in die Kommentare.

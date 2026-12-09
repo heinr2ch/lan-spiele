@@ -101,6 +101,10 @@ function rauschStoss(ctx, t, { dauer = 0.3, typ = "bandpass", von = 1000, bis = 
 
 // ------------------------------------------------------------------ Effekte
 const EFFEKTE = {
+  // Uhr-Ticken (Countdown)
+  tick: (c, t) => { sinus(c, t, { freq: 2300, dauer: 0.025, laut: 0.09, typ: "square", hall: 0.03 }); sinus(c, t, { freq: 900, dauer: 0.04, laut: 0.06, hall: 0.03 }); },
+  // Stift kreist etwas ein
+  kritzel: (c, t) => { rauschStoss(c, t, { dauer: 0.22, von: 2200, bis: 3600, q: 3, laut: 0.07, attack: 0.03, pan: 0.2, hall: 0.05 }); rauschStoss(c, t + 0.22, { dauer: 0.25, von: 3200, bis: 2000, q: 3, laut: 0.07, attack: 0.03, pan: -0.2, hall: 0.05 }); },
   // Luftzug von links nach rechts
   whoosh: (c, t) => rauschStoss(c, Math.max(0, t - 0.2), { dauer: 0.5, von: 300, bis: 3500, q: 1.2, laut: 0.16, attack: 0.3, pan: -0.7, panBis: 0.7, hall: 0.3 }),
 

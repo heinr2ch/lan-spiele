@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=rand1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=bausteine3";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -74,6 +74,7 @@ const zh = (groesse, faktor = 1.25) => Math.round(groesse * 1.21 * faktor);
 const RAND = 80;
 function text(ctx, t, x, y, farbe, maxB = B - RAND - x) {
   ctx.fillStyle = farbe;
+  if (KREIS.ziel && t) kreisMerken(ctx, String(t), x, y, maxB);
   const w = breite(ctx, t);
   if (maxB > 0 && w > maxB) {
     globalThis.__schrumpf?.push(t);
@@ -88,6 +89,8 @@ function text(ctx, t, x, y, farbe, maxB = B - RAND - x) {
 }
 
 function textMitte(ctx, t, y, farbe, mitte = B / 2, maxB = 2 * Math.min(mitte - RAND, B - RAND - mitte)) {
+  // in verschobenen Koordinaten (z. B. Stempel um 0,0) gibt es keinen sinnvollen Bildrand → keine Grenze
+  if (!(maxB > 0)) maxB = Infinity;
   const w = Math.min(breite(ctx, t), maxB);
   text(ctx, t, mitte - w / 2, y, farbe, maxB);
 }
@@ -124,7 +127,9 @@ export function skriptLesen(quelltext) {
     if (m && !aktuell) { meta[m[1].toUpperCase()] = m[2].trim(); continue; }
     if (!aktuell) continue;
     m = zeile.match(/^SPRICH\s*:\s*(.*)$/i);
-    if (m) aktuell.sprich.push(m[1].trim());
+    if (m) { aktuell.sprich.push(m[1].trim()); continue; }
+    m = zeile.match(/^(KREIS|MARKIEREN)\s*:\s*(.+)$/i);
+    if (m) aktuell.kreis = m[2].trim();
     else aktuell.zeilen.push(zeile);
   }
   for (const s of szenen) {
@@ -1385,6 +1390,596 @@ function zeichneKommentar(ctx, s, f, dauer) {
   }
 }
 
+// ============================================================ Neue Bausteine (Dez. 2026)
+const ROT_HELL = "#ff6b6b";
+
+// Text kürzen, bis er passt (mit …)
+function kuerzen(ctx, t, maxB) {
+  if (breite(ctx, t) <= maxB) return t;
+  while (t.length > 3 && breite(ctx, t + "…") > maxB) t = t.slice(0, -1);
+  return t.trimEnd() + "…";
+}
+function zeileMitPrefix(zeilen, prefix) {
+  const z = zeilen.find((x) => x.toLowerCase().startsWith(prefix + ":"));
+  return z ? z.slice(prefix.length + 1).trim() : "";
+}
+function warnBanner(ctx, t, y, alter, x0 = 90, x1 = B - 90) {
+  if (!t || alter <= 0) return;
+  einblenden(ctx, alter, B / 2, y + 50, () => {
+    font(ctx, "Black", 42);
+    const z = umbrechen(ctx, t, x1 - x0 - 150);
+    const h = 40 + z.length * zh(42, 1.1);
+    rr(ctx, x0, y, x1, y + h, 30, ROT);
+    warnsymbol(ctx, x0 + 24, y + h / 2 - 34, 66, WEISS, ROT);
+    z.forEach((zz, i) => text(ctx, zz, x0 + 110, y + 20 + i * zh(42, 1.1), WEISS, x1 - x0 - 140));
+  });
+}
+
+// ---------- [konto: Meine Bank]  Banking-App, Abbuchungen erscheinen, Kontostand fällt
+//   Kontostand: 1.240,00 €
+//   - Streaming Plus: 39,90 €        (- = Abbuchung, + = Gutschrift)
+//   = Wohin ist mein Geld?
+export const KONTO = { von: 0.12, bis: 0.75 };
+function kontoLesen(s) {
+  let start = null, fazit = "";
+  const buchungen = [];
+  for (const z of s.zeilen) {
+    let m = z.match(/^kontostand\s*:\s*(.+)$/i);
+    if (m) { start = zahlLesen(m[1]); continue; }
+    if (z.startsWith("=")) { fazit = z.slice(1).trim(); continue; }
+    m = z.match(/^([-+•])?\s*(.*?)\s*[:|]\s*([-+−]?\s*\d[\d.]*(?:,\d+)?\s*(?:€|EUR|Euro)?)\s*$/i);
+    if (m) {
+      const plus = m[1] === "+" || /^\s*\+/.test(m[3]);
+      const roh = m[3].replace(/^[-+−\s]+/, "");
+      const b = zahlLesen(roh);
+      buchungen.push({ name: m[2], betrag: b ? b.wert : 0, plus, roh: (plus ? "+" : "−") + roh + (/€|eur/i.test(roh) ? "" : " €") });
+    }
+  }
+  return { start: start || { vor: "", nach: " €", wert: 0, nachkomma: 2 }, buchungen: buchungen.slice(0, fazit ? 4 : 5), fazit };
+}
+function zeichneKonto(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const [sx0, sy0, sx1, sy1] = handy(ctx);
+  const { start, buchungen, fazit } = kontoLesen(s);
+  const n = buchungen.length, sp = KONTO.bis - KONTO.von;
+  font(ctx, "Black", 36); text(ctx, s.titel || "Mein Konto", sx0 + 40, sy0 + 6, WEISS, sx1 - sx0 - 80);
+  const ky = sy0 + 70;
+  rr(ctx, sx0 + 24, ky, sx1 - 24, ky + 230, 34, "#1f2a44");
+  font(ctx, "Medium", 28); text(ctx, "Kontostand", sx0 + 60, ky + 34, HELLGRAU);
+  const sn = sichtbar(n, f, KONTO.von, sp);
+  let stand = start.wert, letzteAlter = 9;
+  for (let i = 0; i < sn; i++) {
+    const alter = (f - auftauchen(i, n, KONTO.von, sp)) * dauer;
+    stand += (buchungen[i].plus ? 1 : -1) * buchungen[i].betrag * easeOut((alter - 0.15) / 0.5);
+    letzteAlter = alter;
+  }
+  const gefallen = stand < start.wert - 0.005;
+  const wackel = letzteAlter < 0.5 ? Math.sin(letzteAlter * 60) * 6 * (0.5 - letzteAlter) * 2 : 0;
+  font(ctx, "Black", 78);
+  text(ctx, zahlFormat(start, stand), sx0 + 60 + wackel, ky + 78, gefallen ? ROT_HELL : WEISS, sx1 - sx0 - 120);
+  font(ctx, "Medium", 26); text(ctx, "DE•• •••• •••• 4417", sx0 + 60, ky + 178, GRAU);
+  font(ctx, "Bold", 32); text(ctx, "Umsätze", sx0 + 40, ky + 268, WEISS);
+  let y = ky + 326;
+  for (let i = 0; i < sn; i++) {
+    const b = buchungen[i];
+    const alter = (f - auftauchen(i, n, KONTO.von, sp)) * dauer;
+    const yy = y;
+    einblenden(ctx, alter, B / 2, yy + 50, () => {
+      rr(ctx, sx0 + 24, yy, sx1 - 24, yy + 100, 24, "#22242d", b.plus ? null : `rgba(230,57,70,${0.8 * klemmen(1 - alter / 1.2)})`, 4);
+      kreis(ctx, sx0 + 82, yy + 50, 30, b.plus ? "rgba(46,196,120,.22)" : "rgba(230,57,70,.22)");
+      ctx.textBaseline = "middle";
+      font(ctx, "Black", 38); textMitte(ctx, b.plus ? "+" : "−", yy + 50, b.plus ? GRUEN : ROT_HELL, sx0 + 82, 50);
+      font(ctx, "Bold", 30);
+      const pw = breite(ctx, b.roh);
+      text(ctx, kuerzen(ctx, b.name, sx1 - sx0 - 200 - pw), sx0 + 130, yy + 50, WEISS);
+      text(ctx, b.roh, sx1 - 50 - pw, yy + 50, b.plus ? GRUEN : ROT_HELL);
+      ctx.textBaseline = "top";
+    });
+    y += 114;
+  }
+  if (fazit && f > KONTO.bis) einblenden(ctx, (f - KONTO.bis) * dauer, B / 2, sy1 - 80, () => {
+    font(ctx, "Black", 44); textMitte(ctx, fazit, sy1 - 104, ROT_HELL, B / 2, sx1 - sx0 - 60);
+  });
+}
+
+// ---------- [bewertungen: Shopname]  Fake-Bewertungen, die verdächtig gleich klingen
+//   5: Super Shop, schnelle Lieferung!
+//   Warnung: Alle am selben Tag geschrieben!
+export const BEW = { von: 0.08, bis: 0.5, warnung: 0.6 };
+const BEW_NAMEN = ["Max M.", "Lisa K.", "Tom R.", "Anna S.", "Jan P."];
+function sternPfad(ctx, cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const w = -Math.PI / 2 + (i * Math.PI) / 5, rr_ = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(cx + Math.cos(w) * rr_, cy + Math.sin(w) * rr_);
+  }
+  ctx.closePath();
+}
+function sterne(ctx, x, cy, r, n) {
+  for (let i = 0; i < 5; i++) { sternPfad(ctx, x + r + i * r * 2.3, cy, r); ctx.fillStyle = i < n ? "#f5c542" : "#4a4e5a"; ctx.fill(); }
+}
+function zeichneBewertungen(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const warnung = zeileMitPrefix(s.zeilen, "warnung");
+  const liste = s.zeilen.filter((z) => !/^warnung:/i.test(z)).slice(0, 4).map((z) => {
+    const m = z.match(/^([1-5])\s*[:|]\s*(.*)$/);
+    return m ? { n: +m[1], t: m[2] } : { n: 5, t: z.replace(/^[-•]\s*/, "") };
+  });
+  const schnitt = liste.length ? liste.reduce((a, b) => a + b.n, 0) / liste.length : 5;
+  einblenden(ctx, lokal, B / 2, 330, () => {
+    font(ctx, "Black", 54); textMitte(ctx, (s.titel || "Bewertungen").toUpperCase(), 270, WEISS);
+    font(ctx, "Black", 44); const st = schnitt.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const w = breite(ctx, st) + 20 + 5 * 2.3 * 22;
+    text(ctx, st, B / 2 - w / 2, 350, WEISS); sterne(ctx, B / 2 - w / 2 + breite(ctx, st) + 20, 374, 22, Math.round(schnitt));
+  });
+  const n = liste.length, warnAlter = warnung ? (f - BEW.warnung) * dauer : -1;
+  liste.forEach((b, i) => {
+    const alter = (f - auftauchen(i, n, BEW.von, BEW.bis - BEW.von)) * dauer;
+    if (alter <= 0) return;
+    const y = 450 + i * 196;
+    einblenden(ctx, alter, B / 2, y + 90, () => {
+      rr(ctx, 90, y, B - 90, y + 178, 30, DUNKEL, warnAlter > 0 ? ROT : "#2c2f3a", warnAlter > 0 ? 6 : 3);
+      kreis(ctx, 150, y + 58, 34, ["#5865f2", "#2ec478", "#e67e22", "#9b59b6", "#16a085"][i % 5]);
+      ctx.textBaseline = "middle";
+      font(ctx, "Black", 32); textMitte(ctx, BEW_NAMEN[i % 5][0], y + 59, WEISS, 150, 60);
+      font(ctx, "Bold", 32); text(ctx, BEW_NAMEN[i % 5], 205, y + 40, WEISS);
+      sterne(ctx, 205, y + 80, 15, b.n);
+      font(ctx, "Medium", 28); const d = "vor 1 Tag"; text(ctx, d, B - 120 - breite(ctx, d), y + 40, warnAlter > 0 ? ROT_HELL : GRAU);
+      ctx.textBaseline = "top";
+      font(ctx, "Medium", 32); text(ctx, kuerzen(ctx, "„" + b.t + "“", B - 260), 120, y + 116, HELLGRAU);
+    });
+  });
+  warnBanner(ctx, warnung, 450 + n * 196 + 6, warnAlter);
+}
+
+// ---------- [suche: Suchbegriff]  Suche tippt sich selbst, die Anzeige ist die Falle
+//   ! kfz-steuer-online.example | KFZ-Steuer jetzt online bezahlen   (! = Anzeige)
+//   zoll.de | Kfz-Steuer – Zoll online
+//   Warnung: Die Anzeige ist die Falle!
+export const SUCHE = { tippen: 0.25, ergebnisse: 0.3, warnung: 0.66 };
+function zeichneSuche(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const [sx0, sy0, sx1, sy1] = handy(ctx);
+  const begriff = s.titel || "suchbegriff";
+  const warnung = zeileMitPrefix(s.zeilen, "warnung");
+  const treffer = s.zeilen.filter((z) => !/^warnung:/i.test(z)).slice(0, 4).map((z) => {
+    const anzeige = z.startsWith("!");
+    const [url, titel] = z.replace(/^!\s*/, "").split(/\s*\|\s*/);
+    return { anzeige, url: url || "", titel: titel || url || "" };
+  });
+  // Logo-freier Suchkopf
+  font(ctx, "Black", 54); textMitte(ctx, "Suche", sy0 + 20, WEISS);
+  const by = sy0 + 110;
+  rr(ctx, sx0 + 30, by, sx1 - 30, by + 92, 46, "#2a2d36", "#4a4e5a", 3);
+  kreis(ctx, sx0 + 86, by + 42, 17, null, HELLGRAU, 5);
+  ctx.strokeStyle = HELLGRAU; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(sx0 + 98, by + 54); ctx.lineTo(sx0 + 112, by + 68); ctx.stroke();
+  const nz = Math.min(begriff.length, Math.floor(begriff.length * klemmen(f / SUCHE.tippen)));
+  font(ctx, "Medium", 36); ctx.textBaseline = "middle";
+  text(ctx, begriff.slice(0, nz) + (f < SUCHE.ergebnisse && Math.floor(lokal * 2.5) % 2 ? "|" : ""), sx0 + 136, by + 47, WEISS, sx1 - sx0 - 200);
+  ctx.textBaseline = "top";
+  const warnAlter = warnung ? (f - SUCHE.warnung) * dauer : -1;
+  let y = by + 140;
+  treffer.forEach((t, i) => {
+    const alter = (f - SUCHE.ergebnisse - i * 0.04) * dauer;
+    font(ctx, "Bold", 36);
+    const tz = umbrechen(ctx, t.titel, sx1 - sx0 - 100).slice(0, 2);
+    const h = 74 + tz.length * zh(36, 1.15) + 24;
+    const yy = y;
+    if (alter > 0) einblenden(ctx, alter, B / 2, yy + h / 2, () => {
+      const falle = t.anzeige && warnAlter > 0;
+      rr(ctx, sx0 + 24, yy, sx1 - 24, yy + h, 22, falle ? "rgba(230,57,70,.14)" : "#1b1d24", falle ? ROT : null, 6);
+      let x = sx0 + 50;
+      if (t.anzeige) { font(ctx, "Black", 26); text(ctx, "Gesponsert", x, yy + 22, WEISS); x += breite(ctx, "Gesponsert") + 16; }
+      font(ctx, "Medium", 28); text(ctx, kuerzen(ctx, t.url, sx1 - 50 - x), x, yy + 24, "#9aa0a6");
+      font(ctx, "Bold", 36);
+      tz.forEach((z, k) => text(ctx, z, sx0 + 50, yy + 70 + k * zh(36, 1.15), "#8ab4f8"));
+    });
+    y += h + 18;
+  });
+  if (warnung && warnAlter > 0) {
+    einblenden(ctx, warnAlter, B / 2, sy1 - 90, () => { font(ctx, "Black", 40); textMitte(ctx, warnung, sy1 - 110, ROT_HELL, B / 2, sx1 - sx0 - 60); });
+  }
+}
+
+// ---------- [kianruf: Mama]  Anruf mit KI-Stimme, wird entlarvt
+//   „Ich hatte einen Unfall, ich brauche Geld!“
+//   Warnung: Das ist eine KI-Stimme!
+export const KIANRUF = { abheben: 0.16, warnung: 0.66 };
+function zeichneKianruf(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const [sx0, sy0, sx1, sy1] = handy(ctx);
+  const name = s.titel || "Mama";
+  const warnung = zeileMitPrefix(s.zeilen, "warnung");
+  const saetze = s.zeilen.filter((z) => !/^warnung:/i.test(z)).slice(0, 2);
+  const ab = f >= KIANRUF.abheben, entlarvt = warnung && f >= KIANRUF.warnung;
+  font(ctx, "Black", 66); textMitte(ctx, name, sy0 + 40, WEISS);
+  font(ctx, "Medium", 34);
+  const sek = Math.max(0, Math.floor(lokal - KIANRUF.abheben * dauer));
+  textMitte(ctx, ab ? `00:${String(sek).padStart(2, "0")}` : "ruft an …", sy0 + 130, HELLGRAU);
+  // Profilbild mit pulsierenden Ringen
+  const cy = sy0 + 330;
+  if (!ab) for (let r = 0; r < 2; r++) { const p = (lokal * 0.9 + r * 0.5) % 1; kreis(ctx, B / 2, cy, 100 + p * 70, null, `rgba(255,255,255,${0.35 * (1 - p)})`, 4); }
+  kreis(ctx, B / 2, cy, 100, entlarvt ? "#5a1d22" : "#3a3f4d");
+  ctx.textBaseline = "middle"; font(ctx, "Black", 90); textMitte(ctx, name[0].toUpperCase(), cy + 4, WEISS); ctx.textBaseline = "top";
+  // Wellenform der Stimme
+  if (ab) {
+    const wy = cy + 200, n = 26, x0 = sx0 + 70, w = (sx1 - sx0 - 140) / n;
+    for (let i = 0; i < n; i++) {
+      const a = (0.25 + 0.75 * Math.abs(Math.sin(lokal * 7 + i * 0.9) * Math.sin(lokal * 3.1 + i * 0.37))) * (entlarvt ? 0.6 : 1);
+      const h = 14 + a * 110;
+      rr(ctx, x0 + i * w + 4, wy - h / 2, x0 + (i + 1) * w - 4, wy + h / 2, 6, entlarvt ? ROT : GRUEN);
+    }
+    let y = wy + 110;
+    saetze.forEach((t, i) => {
+      const alter = (f - auftauchen(i, saetze.length, KIANRUF.abheben + 0.04, KIANRUF.warnung - KIANRUF.abheben - 0.06)) * dauer;
+      if (alter <= 0) return;
+      font(ctx, "Medium", 34);
+      const z = umbrechen(ctx, t, sx1 - sx0 - 120).slice(0, 3);
+      const h = 40 + z.length * zh(34, 1.15), yy = y;
+      einblenden(ctx, alter, B / 2, yy + h / 2, () => {
+        rr(ctx, sx0 + 30, yy, sx1 - 30, yy + h, 28, "#2a2d36");
+        font(ctx, "Medium", 34); z.forEach((zz, k) => text(ctx, zz, sx0 + 60, yy + 20 + k * zh(34, 1.15), WEISS));
+      });
+      y += h + 16;
+    });
+  }
+  if (!entlarvt) kreis(ctx, B / 2, sy1 - 90, 52, ROT);   // Auflegen-Knopf
+  else {
+    const a = (f - KIANRUF.warnung) * dauer;
+    stempel(ctx, B / 2, cy - 20, a, 0.62, ["KI-STIMME", "ERKANNT"], ROT);
+    warnBanner(ctx, warnung, sy1 - 180, a - 0.5, sx0 + 24, sx1 - 24);
+  }
+}
+
+// ---------- [eilmeldung: Schlagzeile]  rotes Nachrichten-Laufband
+//   weitere Zeilen = Texte im Laufband
+function zeichneEilmeldung(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const kopf = s.titel || s.zeilen[0] || "Eilmeldung";
+  const ticker = (s.titel ? s.zeilen : s.zeilen.slice(1)).filter(Boolean);
+  // Balken oben
+  const e = easeOut(lokal / 0.35);
+  ctx.save(); ctx.translate((1 - e) * -B, 0);
+  rr(ctx, 90, 330, B - 90, 430, 18, ROT);
+  font(ctx, "Black", 58); ctx.textBaseline = "middle";
+  text(ctx, "EILMELDUNG", 130, 382, WEISS);
+  const live = "LIVE"; font(ctx, "Black", 34); const lw = breite(ctx, live);
+  rr(ctx, B - 130 - lw - 50, 357, B - 130, 407, 12, WEISS);
+  kreis(ctx, B - 130 - lw - 26, 382, 9, Math.floor(lokal * 2) % 2 ? ROT : "#ffb3b8");
+  text(ctx, live, B - 130 - lw - 6 - 4, 384, ROT);
+  ctx.textBaseline = "top"; ctx.restore();
+  // Schlagzeile
+  rr(ctx, 90, 450, B - 90, 900, 18, "#101a33");
+  font(ctx, "Black", 70);
+  const z = umbrechen(ctx, kopf, B - 260).slice(0, 4);
+  const lh = zh(70, 1.12);
+  const y0 = 675 - (z.length * lh) / 2;
+  z.forEach((t, i) => { const a = lokal - 0.3 - i * 0.12; if (a > 0) einblenden(ctx, a, B / 2, y0 + i * lh + lh / 2, () => { font(ctx, "Black", 70); textMitte(ctx, t, y0 + i * lh, WEISS, B / 2, B - 260); }); });
+  font(ctx, "Medium", 28);
+  text(ctx, "Stand: heute · " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr", 130, 850, GRAU);
+  // Laufband
+  if (ticker.length) {
+    const ty = 940;
+    rr(ctx, 90, ty, B - 90, ty + 90, 0, "#f4f1ea");
+    ctx.save(); ctx.beginPath(); ctx.rect(250, ty, B - 340, 90); ctx.clip();
+    font(ctx, "Bold", 40); ctx.textBaseline = "middle";
+    const band = ticker.map((t) => "+++ " + t + " ").join("") + "+++ ";
+    const bw = breite(ctx, band);
+    let x = B - 90 - ((lokal * 220) % bw);
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = "#1c1f27"; ctx.fillText(band, x + k * bw, ty + 47); }
+    ctx.restore();
+    rr(ctx, 90, ty, 250, ty + 90, 0, ROT);
+    font(ctx, "Black", 34); ctx.textBaseline = "middle"; textMitte(ctx, "NEU", ty + 47, WEISS, 170, 140);
+    ctx.textBaseline = "top";
+  }
+}
+
+// ---------- [mythos: Behauptung]  Karte dreht sich: FALSCH oder RICHTIG
+//   Falsch: Erklärung   (oder  Richtig: Erklärung)
+export const MYTHOS = { dreh: 0.42 };
+function zeichneMythos(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  let urteil = "falsch", erkl = "";
+  for (const z of s.zeilen) { const m = z.match(/^(falsch|richtig|stimmt nicht|stimmt)\s*:\s*(.*)$/i); if (m) { urteil = /^(richtig|stimmt)$/i.test(m[1]) ? "richtig" : "falsch"; erkl = m[2]; } }
+  const behauptung = s.titel || s.zeilen.find((z) => !/^(falsch|richtig|stimmt)/i.test(z)) || "";
+  const richtig = urteil === "richtig", farbe = richtig ? GRUEN : ROT;
+  const td = (f - MYTHOS.dreh) * dauer;            // Sekunden seit Drehbeginn
+  const dreh = klemmen(td / 0.5);
+  const rueck = dreh >= 0.5;
+  const sx = Math.abs(Math.cos(dreh * Math.PI));
+  const x0 = 110, x1 = B - 110, y0 = 380, y1 = 1180;
+  const rein = easeBack(lokal / 0.45);
+  ctx.save();
+  ctx.translate(B / 2, (y0 + y1) / 2); ctx.scale(sx * rein, rein * (1 + 0.04 * Math.sin(dreh * Math.PI))); ctx.translate(-B / 2, -(y0 + y1) / 2);
+  if (!rueck) {
+    rr(ctx, x0, y0, x1, y1, 46, "#f4f1ea");
+    rr(ctx, B / 2 - 170, y0 + 50, B / 2 + 170, y0 + 120, 35, "#1c1f27");
+    font(ctx, "Black", 38); ctx.textBaseline = "middle"; textMitte(ctx, "STIMMT DAS?", y0 + 86, WEISS); ctx.textBaseline = "top";
+    font(ctx, "Black", 220); textMitte(ctx, "?", y0 + 150 + Math.sin(lokal * 4) * 8, AKZENT());
+    font(ctx, "Black", 62);
+    const z = umbrechen(ctx, "„" + behauptung + "“", x1 - x0 - 100).slice(0, 5);
+    z.forEach((t, i) => textMitte(ctx, t, y0 + 450 + i * zh(62, 1.1), "#1c1f27", B / 2, x1 - x0 - 80));
+  } else {
+    rr(ctx, x0, y0, x1, y1, 46, DUNKEL, farbe, 8);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 46); ctx.clip(); ctx.fillStyle = farbe; ctx.fillRect(x0, y0, x1 - x0, 300); ctx.restore();
+    if (richtig) haken(ctx, B / 2 - 70, y0 + 40, 70, "#17824d"); else kreuz(ctx, B / 2 - 70, y0 + 40, 70, "#8b1d26");
+    font(ctx, "Black", 74); textMitte(ctx, richtig ? "RICHTIG" : "FALSCH", y0 + 200, WEISS);
+    font(ctx, "Bold", 50);
+    const z = umbrechen(ctx, erkl, x1 - x0 - 100).slice(0, 7);
+    z.forEach((t, i) => { const a = td - 0.5 - i * 0.1; if (a > 0) { ctx.save(); ctx.globalAlpha *= klemmen(a / 0.25); textMitte(ctx, t, y0 + 360 + i * zh(50, 1.15), WEISS, B / 2, x1 - x0 - 80); ctx.restore(); } });
+  }
+  ctx.restore();
+}
+
+// ---------- [preisschild: Produkt]  alter Preis wird durchgestrichen, neuer springt rein
+//   Vorher: 89,99 €
+//   Jetzt: 49,99 €
+//   = Wirklich ein Schnäppchen?
+export const PREIS = { streichen: 0.3, neu: 0.45 };
+function zeichnePreisschild(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const alt = zeileMitPrefix(s.zeilen, "vorher") || zeileMitPrefix(s.zeilen, "statt");
+  const neu = zeileMitPrefix(s.zeilen, "jetzt") || zeileMitPrefix(s.zeilen, "nachher");
+  const fazit = (s.zeilen.find((z) => z.startsWith("=")) || "").slice(1).trim();
+  const za = zahlLesen(alt), zn = zahlLesen(neu);
+  const rabatt = za && zn && za.wert > 0 ? Math.round((1 - zn.wert / za.wert) * 100) : null;
+  // Schild an einer Schnur, schwingt aus
+  const schwing = Math.sin(lokal * 3.2) * 0.07 * Math.exp(-lokal * 0.7) + 0.02;
+  const ax = B / 2, ay = 320;
+  ctx.save();
+  ctx.translate(ax, ay); ctx.rotate(schwing); ctx.translate(-ax, -ay);
+  ctx.strokeStyle = HELLGRAU; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax, ay + 90); ctx.stroke();
+  kreis(ctx, ax, ay, 10, HELLGRAU);
+  const x0 = 170, x1 = B - 170, y0 = ay + 90, y1 = y0 + 720;
+  ctx.beginPath();
+  ctx.moveTo(ax, y0); ctx.lineTo(x1, y0 + 120); ctx.lineTo(x1, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y0 + 120); ctx.closePath();
+  ctx.fillStyle = "#fff4c2"; ctx.fill(); ctx.strokeStyle = "#d6c47a"; ctx.lineWidth = 6; ctx.stroke();
+  kreis(ctx, ax, y0 + 60, 22, "#14151b");
+  font(ctx, "Black", 54);
+  umbrechen(ctx, s.titel || "Angebot", x1 - x0 - 80).slice(0, 2).forEach((t, i) => textMitte(ctx, t, y0 + 140 + i * zh(54, 1.1), "#1c1f27", ax, x1 - x0 - 60));
+  font(ctx, "Black", 100);
+  const ya = y0 + 300;
+  textMitte(ctx, alt, ya, "#6b6f7b", ax, x1 - x0 - 60);
+  const st = easeOut((f - PREIS.streichen) * dauer / 0.3);
+  if (st > 0) {
+    const w = Math.min(breite(ctx, alt), x1 - x0 - 60);
+    ctx.strokeStyle = ROT; ctx.lineWidth = 12; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(ax - w / 2 - 10, ya + 70); ctx.lineTo(ax - w / 2 - 10 + (w + 20) * st, ya + 50); ctx.stroke();
+  }
+  const na = (f - PREIS.neu) * dauer;
+  if (na > 0) einblenden(ctx, na, ax, y0 + 520, () => { font(ctx, "Black", 140); textMitte(ctx, neu, y0 + 450, ROT, ax, x1 - x0 - 50); });
+  ctx.restore();
+  if (rabatt && na > 0.3) {
+    const sk = easeBack((na - 0.3) / 0.35);
+    ctx.save(); ctx.translate(x1 + 10, y0 + 170); ctx.rotate(0.25); ctx.scale(sk, sk);
+    sternPfad(ctx, 0, 0, 120); ctx.fillStyle = ROT; ctx.fill();
+    font(ctx, "Black", 56); ctx.textBaseline = "middle"; textMitte(ctx, `-${rabatt} %`, 4, WEISS, 0, 190); ctx.textBaseline = "top";
+    ctx.restore();
+  }
+  if (fazit && na > 0.8) einblenden(ctx, na - 0.8, B / 2, 1250, () => { font(ctx, "Black", 54); textMitte(ctx, fazit, 1230, AKZENT()); });
+}
+
+// ---------- [sparschwein: Titel]  Münzen fallen rein, Betrag zählt hoch
+//   600 €
+//   = nur mit 50 € im Monat
+export const SCHWEIN = { bis: 0.72 };
+function zeichneSparschwein(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const ziel = zahlLesen(s.zeilen.find((z) => /\d/.test(z) && !z.startsWith("=")) || "100 €") || { vor: "", nach: " €", wert: 100, nachkomma: 0 };
+  const fazit = (s.zeilen.find((z) => z.startsWith("=")) || "").slice(1).trim();
+  const p = easeOut(klemmen(f / SCHWEIN.bis));
+  if (s.titel) einblenden(ctx, lokal, B / 2, 300, () => { font(ctx, "Black", 58); textMitte(ctx, s.titel.toUpperCase(), 270, WEISS); });
+  const cx = B / 2 - 20, cy = 760, rx = 270, ry = 205;
+  const huepf = f > SCHWEIN.bis ? Math.abs(Math.sin((f - SCHWEIN.bis) * dauer * 8)) * 18 * Math.exp(-(f - SCHWEIN.bis) * dauer * 3) : 0;
+  ctx.save(); ctx.translate(0, -huepf);
+  const ROSA = "#f7a1b5", DUNKELROSA = "#e07a93";
+  // Beine, Schwanz, Ohr
+  for (const dx of [-170, -70, 70, 170]) rr(ctx, cx + dx - 32, cy + ry - 60, cx + dx + 32, cy + ry + 60, 18, DUNKELROSA);
+  ctx.strokeStyle = DUNKELROSA; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(cx - rx - 20, cy - 30, 26, 0.3, Math.PI * 1.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + 90, cy - ry + 30); ctx.lineTo(cx + 150, cy - ry - 70); ctx.lineTo(cx + 210, cy - ry + 60); ctx.fillStyle = DUNKELROSA; ctx.fill();
+  // Körper mit Füllstand
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = ROSA; ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
+  const fy = cy + ry - 2 * ry * p * 0.85;
+  ctx.fillStyle = "rgba(245,197,66,0.55)";
+  ctx.beginPath(); ctx.moveTo(cx - rx, fy);
+  for (let x = -rx; x <= rx; x += 20) ctx.lineTo(cx + x, fy + Math.sin(x / 30 + lokal * 4) * 6);
+  ctx.lineTo(cx + rx, cy + ry); ctx.lineTo(cx - rx, cy + ry); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // Schnauze, Auge, Schlitz
+  ctx.beginPath(); ctx.ellipse(cx + rx - 10, cy + 20, 58, 72, 0, 0, Math.PI * 2); ctx.fillStyle = DUNKELROSA; ctx.fill();
+  kreis(ctx, cx + rx - 22, cy + 2, 10, "#8a3d50"); kreis(ctx, cx + rx - 22, cy + 40, 10, "#8a3d50");
+  kreis(ctx, cx + 160, cy - 70, 14, "#1c1f27");
+  rr(ctx, cx - 70, cy - ry + 18, cx + 70, cy - ry + 38, 10, "#8a3d50");
+  ctx.restore();
+  // fallende Münzen
+  if (f < SCHWEIN.bis + 0.02) {
+    const takt = 0.38;
+    for (let k = 0; k < 3; k++) {
+      const t = ((lokal + k * takt / 3) % takt) / takt;
+      const y = 280 + t * (cy - ry + 28 - 280);
+      ctx.save(); ctx.globalAlpha *= klemmen((1 - t) / 0.15);
+      ctx.translate(cx, y); ctx.scale(Math.cos(t * 9 + k), 1); ctx.translate(-cx, -y);
+      muenze(ctx, cx, y, 34); ctx.restore();
+    }
+  }
+  // Betrag
+  font(ctx, "Black", 120);
+  textMitte(ctx, zahlFormat(ziel, ziel.wert * p), 1020, f > SCHWEIN.bis ? AKZENT() : WEISS);
+  if (fazit && f > SCHWEIN.bis) einblenden(ctx, (f - SCHWEIN.bis) * dauer, B / 2, 1200, () => { font(ctx, "Bold", 48); textMitte(ctx, fazit, 1180, HELLGRAU); });
+}
+
+// ---------- [waage: Titel]  Waage kippt zur Seite mit mehr Gewicht
+//   Links: Neu kaufen
+//   - Garantie
+//   Rechts: Gebraucht
+//   - 40 % günstiger
+//   Gewinner: Rechts   (optional, sonst gewinnt die Seite mit mehr Punkten)
+export const WAAGE = { von: 0.08, bis: 0.55, kippen: 0.62 };
+function waageLesen(s) {
+  const seiten = { links: { name: "", punkte: [] }, rechts: { name: "", punkte: [] } };
+  let akt = null, gewinner = null;
+  for (const z of s.zeilen) {
+    let m = z.match(/^(links|rechts)\s*:\s*(.*)$/i);
+    if (m) { akt = seiten[m[1].toLowerCase()]; akt.name = m[2]; continue; }
+    m = z.match(/^gewinner\s*:\s*(links|rechts)/i);
+    if (m) { gewinner = m[1].toLowerCase(); continue; }
+    if (akt && /^[-•]/.test(z)) akt.punkte.push(z.replace(/^[-•]\s*/, ""));
+  }
+  seiten.links.punkte = seiten.links.punkte.slice(0, 3); seiten.rechts.punkte = seiten.rechts.punkte.slice(0, 3);
+  gewinner = gewinner || (seiten.rechts.punkte.length >= seiten.links.punkte.length ? "rechts" : "links");
+  return { ...seiten, gewinner };
+}
+function zeichneWaage(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const { links, rechts, gewinner } = waageLesen(s);
+  if (s.titel) einblenden(ctx, lokal, B / 2, 300, () => { font(ctx, "Black", 56); textMitte(ctx, s.titel.toUpperCase(), 270, WEISS); });
+  const alle = [...links.punkte.map((t) => ["l", t]), ...rechts.punkte.map((t) => ["r", t])];
+  const ka = (f - WAAGE.kippen) * dauer;
+  const kipp = (gewinner === "rechts" ? 1 : -1) * 0.14 * (ka > 0 ? 1 - Math.exp(-ka * 4) * Math.cos(ka * 9) : 0);
+  const px = B / 2, py = 560, halb = 330, haenge = 250;
+  // Ständer
+  ctx.fillStyle = "#8d939f";
+  ctx.fillRect(px - 14, py, 28, 1180 - py);
+  rr(ctx, px - 170, 1170, px + 170, 1210, 20, "#8d939f");
+  kreis(ctx, px, py, 26, AKZENT());
+  const ende = (r) => [px + r * halb * Math.cos(kipp), py + r * halb * Math.sin(kipp)];
+  const [lx, ly] = ende(-1), [rx_, ry_] = ende(1);
+  ctx.strokeStyle = "#d7dae2"; ctx.lineWidth = 18; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx_, ry_); ctx.stroke();
+  const schale = (x, y, seite, name, punkte, art) => {
+    const sy = y + haenge, sieg = ka > 0.4 && gewinner === art;
+    ctx.strokeStyle = HELLGRAU; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 150, sy); ctx.moveTo(x, y); ctx.lineTo(x + 150, sy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 165, sy); ctx.quadraticCurveTo(x, sy + 90, x + 165, sy); ctx.closePath();
+    ctx.fillStyle = sieg ? AKZENT() : "#8d939f"; ctx.fill();
+    // Name über der Schale
+    font(ctx, "Black", 40); textMitte(ctx, name.toUpperCase(), sy + 70, sieg ? AKZENT() : WEISS, x, 330);
+    // Gewichte (Punkte) auf der Schale gestapelt
+    punkte.forEach((t, i) => {
+      const k = alle.findIndex((a) => a[0] === seite && a[1] === t);
+      const alter = (f - auftauchen(k, alle.length, WAAGE.von, WAAGE.bis - WAAGE.von)) * dauer;
+      if (alter <= 0) return;
+      const yy = sy - 70 - i * 66;
+      einblenden(ctx, alter, x, yy + 28, () => {
+        font(ctx, "Bold", 30);
+        const w = Math.min(300, breite(ctx, t) + 50);
+        rr(ctx, x - w / 2, yy, x + w / 2, yy + 56, 18, sieg ? "rgba(46,196,120,.25)" : "#2a2d36", sieg ? GRUEN : "#4a4e5a", 3);
+        ctx.textBaseline = "middle"; textMitte(ctx, t, yy + 29, WEISS, x, w - 30); ctx.textBaseline = "top";
+      });
+    });
+    if (sieg) haken(ctx, x - 34, sy + 130, 34, GRUEN);
+  };
+  schale(lx, ly, "l", links.name || "Links", links.punkte, "links");
+  schale(rx_, ry_, "r", rechts.name || "Rechts", rechts.punkte, "rechts");
+}
+
+// ---------- [timer: Titel]  Countdown tickt runter
+//   3 Tage          (auch: 12 Stunden, 30 Minuten, 90 Sekunden)
+//   = Danach verlängert sich dein Abo um 12 Monate
+function timerSekunden(t) {
+  const m = String(t).match(/(\d+(?:,\d+)?)\s*(tage?n?|d|stunden?|std|h|minuten?|min|sekunden?|sek|s)\b/i);
+  if (!m) return 3 * 86400;
+  const n = parseFloat(m[1].replace(",", "."));
+  const e = m[2].toLowerCase();
+  return Math.round(n * (/^(tag|d)/.test(e) ? 86400 : /^(stu|std|h)/.test(e) ? 3600 : /^(min)/.test(e) ? 60 : 1));
+}
+function zeichneTimer(ctx, s, f, dauer) {
+  const lokal = f * dauer;
+  const gesamt = timerSekunden(s.zeilen.find((z) => !z.startsWith("=")) || "");
+  const fazit = (s.zeilen.find((z) => z.startsWith("=")) || "").slice(1).trim();
+  const rest = Math.max(0, gesamt - Math.floor(lokal));
+  const teile = [Math.floor(rest / 86400), Math.floor(rest / 3600) % 24, Math.floor(rest / 60) % 60, rest % 60];
+  const namen = ["TAGE", "STD", "MIN", "SEK"];
+  const ab = gesamt >= 86400 ? 0 : gesamt >= 3600 ? 1 : 2;
+  if (s.titel) einblenden(ctx, lokal, B / 2, 330, () => { font(ctx, "Black", 58); umbrechen(ctx, s.titel.toUpperCase(), B - 200).slice(0, 2).forEach((t, i) => textMitte(ctx, t, 290 + i * 70, WEISS)); });
+  // Wecker
+  const cx = B / 2, cy = 640, r = 150, puls = 1 + 0.05 * Math.max(0, 1 - (lokal % 1) / 0.25);
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(puls, puls); ctx.translate(-cx, -cy);
+  kreis(ctx, cx, cy, r, DUNKEL, ROT, 14);
+  for (let i = 0; i < 12; i++) { const w = (i / 12) * Math.PI * 2; ctx.strokeStyle = HELLGRAU; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx + Math.cos(w) * (r - 22), cy + Math.sin(w) * (r - 22)); ctx.lineTo(cx + Math.cos(w) * (r - 38), cy + Math.sin(w) * (r - 38)); ctx.stroke(); }
+  const zw = (lokal % 60) / 60 * Math.PI * 2 - Math.PI / 2;
+  ctx.strokeStyle = ROT; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(zw) * (r - 40), cy + Math.sin(zw) * (r - 40)); ctx.stroke();
+  ctx.strokeStyle = WEISS; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(-2.1) * 70, cy + Math.sin(-2.1) * 70); ctx.stroke();
+  kreis(ctx, cx, cy, 14, ROT);
+  ctx.restore();
+  // Ziffern
+  const felder = teile.slice(ab), n = felder.length, fw = 190, gap = 30;
+  const x0 = B / 2 - (n * fw + (n - 1) * gap) / 2, fy = 860;
+  felder.forEach((wert, i) => {
+    const x = x0 + i * (fw + gap);
+    const sekFeld = i === n - 1, blitz = sekFeld ? Math.max(0, 1 - (lokal % 1) / 0.3) : 0;
+    rr(ctx, x, fy, x + fw, fy + 200, 26, DUNKEL, blitz > 0 ? `rgba(230,57,70,${0.4 + 0.6 * blitz})` : "#2c2f3a", 5);
+    font(ctx, "Black", 110); ctx.textBaseline = "middle";
+    textMitte(ctx, String(wert).padStart(2, "0"), fy + 92, sekFeld ? ROT_HELL : WEISS, x + fw / 2, fw - 20);
+    ctx.textBaseline = "top";
+    font(ctx, "Bold", 28); textMitte(ctx, namen[ab + i], fy + 160, GRAU, x + fw / 2, fw - 20);
+  });
+  if (fazit) { const a = lokal - 0.8; if (a > 0) einblenden(ctx, a, B / 2, 1160, () => { font(ctx, "Black", 46); umbrechen(ctx, fazit, B - 220).slice(0, 2).forEach((t, i) => textMitte(ctx, t, 1120 + i * 58, ROT_HELL)); }); }
+}
+
+// ---------- Rot einkreisen: Zeile „Kreis: Text“ in einer beliebigen Szene
+// Der Text wird beim Zeichnen gesucht, dann rot eingekreist (mit Pfeil) und leicht herangezoomt.
+export const KREIS_AB = 0.55;
+const KREIS = { ziel: null, basis: null, box: null };
+function kreisMerken(ctx, t, x, y, maxB) {
+  const ziel = KREIS.ziel.toLowerCase();
+  let idx = t.toLowerCase().indexOf(ziel), laenge = ziel.length;
+  if (idx < 0) {   // Ziel wurde umgebrochen: ersten Teil suchen
+    const anfang = ziel.split(/\s+/).slice(0, 2).join(" ");
+    if (anfang.length < 4) return;
+    idx = t.toLowerCase().indexOf(anfang); laenge = anfang.length;
+    if (idx < 0) return;
+  }
+  const g = Number((ctx.font.match(/(\d+(?:\.\d+)?)px/) || [])[1] || 40);
+  const ganz = breite(ctx, t), faktor = maxB > 0 && ganz > maxB ? maxB / ganz : 1;
+  const x0 = x + breite(ctx, t.slice(0, idx)) * faktor, w = breite(ctx, t.substr(idx, laenge)) * faktor;
+  const y0 = ctx.textBaseline === "middle" ? y - g * 0.6 : y - g * 0.05;
+  const m = KREIS.basis.inverse().multiply(ctx.getTransform());
+  const pts = [[x0, y0], [x0 + w, y0], [x0, y0 + g * 1.2 * faktor], [x0 + w, y0 + g * 1.2 * faktor]].map(([px, py]) => m.transformPoint(new DOMPoint(px, py)));
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  KREIS.box = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+function kreisZoom(s, f, dauer) {
+  const b = s._kreisBox;
+  if (!b) return null;
+  const a = (f - KREIS_AB) * dauer;
+  return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, z: 1 + 0.12 * easeOut(a / 0.5) };
+}
+function kreisZeichnen(ctx, b, alter) {
+  if (alter <= 0) return;
+  const p = easeOut(alter / 0.45);
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  const rx = (b.x1 - b.x0) / 2 + 34, ry = (b.y1 - b.y0) / 2 + 26;
+  ctx.save();
+  ctx.strokeStyle = ROT; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 8;
+  // handgezeichnet: etwas mehr als eine Runde, leicht schief
+  ctx.beginPath();
+  const n = 60, umlauf = 2.15 * Math.PI * p;
+  for (let i = 0; i <= n; i++) {
+    const w = -2.4 + (umlauf * i) / n;
+    const wackel = 1 + 0.05 * Math.sin(i * 0.7) + 0.06 * (i / n);
+    const x = cx + Math.cos(w) * rx * wackel, y = cy + Math.sin(w) * ry * wackel + Math.cos(w) * 6;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // Pfeil von rechts unten
+  const pa = easeOut((alter - 0.35) / 0.3);
+  if (pa > 0) {
+    const ex = cx + rx * 0.75, ey = cy + ry * 0.85, sx = ex + 150, sy = ey + 140;
+    const hx = sx + (ex - sx) * pa, hy = sy + (ey - sy) * pa;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx - 10, (sy + hy) / 2 + 20, hx, hy); ctx.stroke();
+    if (pa > 0.9) {
+      const w = Math.atan2(hy - sy, hx - sx);
+      ctx.beginPath();
+      ctx.moveTo(hx - Math.cos(w - 0.5) * 34, hy - Math.sin(w - 0.5) * 34); ctx.lineTo(hx, hy); ctx.lineTo(hx - Math.cos(w + 0.5) * 34, hy - Math.sin(w + 0.5) * 34);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 // ------------------------------------------------------------ Hintergrund-Muster
 // Jede Szene bekommt ein eigenes, dezentes Muster in der Kanalfarbe (sanft überblendet).
 let musterCache = null;
@@ -1437,15 +2032,20 @@ const ZEICHNER = {
   quiz: zeichneQuiz, checkliste: zeichneCheckliste, diagramm: zeichneDiagramm, bon: zeichneBon,
   webseite: zeichneWebseite, kalender: zeichneKalender, kommentar: zeichneKommentar,
   duell: zeichneDuell,
+  konto: zeichneKonto, bewertungen: zeichneBewertungen, suche: zeichneSuche, kianruf: zeichneKianruf,
+  eilmeldung: zeichneEilmeldung, mythos: zeichneMythos, preisschild: zeichnePreisschild,
+  sparschwein: zeichneSparschwein, waage: zeichneWaage, timer: zeichneTimer,
 };
 export const SZENEN_ARTEN = Object.keys(ZEICHNER);
-const HANDY_SZENEN = ["sms", "chat", "anruf", "mail", "webseite"];
+const HANDY_SZENEN = ["sms", "chat", "anruf", "mail", "webseite", "konto", "suche", "kianruf"];
 
 const UT_Y = 1430;   // Mitte der Untertitel
 
 export const EMOJI = /\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?/gu;
 
-function untertitel(ctx, t, alter) {
+// Karaoke-Untertitel: das gerade gesprochene Wort leuchtet gelb, Zahlen/Euro in Kanalfarbe
+const UT_ZAHL = /\d|€|euro|prozent|%/i;
+function untertitel(ctx, t, alter, anteil = 1) {
   t = (t || "").replace(EMOJI, "").replace(/\s+/g, " ").trim();   // Emojis im Untertitel weglassen
   if (!t) return;
   const g = font(ctx, "Black", 70);
@@ -1453,6 +2053,11 @@ function untertitel(ctx, t, alter) {
   const zeilen = umbrechen(ctx, t.toUpperCase(), B - 280);
   const lh = zh(g, 1.12);
   let y = UT_Y - (lh * zeilen.length) / 2;
+  // aktuelles Wort: nach Buchstaben gewichtet
+  const woerter = zeilen.flatMap((z) => z.split(" "));
+  const gew = woerter.map((w) => w.length + 2), summe = gew.reduce((a, b) => a + b, 0);
+  let aktiv = woerter.length - 1, acc = 0;
+  for (let i = 0; i < woerter.length; i++) { acc += gew[i]; if (anteil * summe < acc) { aktiv = i; break; } }
   // kurzer "Plopp" bei jedem neuen Untertitel
   const sk = 1 + 0.12 * (1 - easeOut(alter / 0.14));
   ctx.save();
@@ -1460,10 +2065,17 @@ function untertitel(ctx, t, alter) {
   ctx.lineJoin = "round";
   ctx.lineWidth = 16;
   ctx.strokeStyle = "#000";
+  const leer = breite(ctx, " ");
+  let k = 0;
   for (const z of zeilen) {
-    const x = (B - breite(ctx, z)) / 2;
-    ctx.strokeText(z, x, y);
-    text(ctx, z, x, y, "#ffe63c");
+    let x = (B - breite(ctx, z)) / 2;
+    for (const w of z.split(" ")) {
+      const ww = breite(ctx, w);
+      const istAktiv = k === aktiv;
+      const farbe = istAktiv ? "#ffe63c" : UT_ZAHL.test(w) ? AKZENT() : WEISS;
+      ctx.strokeText(w, x, y); ctx.fillStyle = farbe; ctx.fillText(w, x, y);
+      x += ww + leer; k++;
+    }
     y += lh;
   }
   ctx.restore();
@@ -1502,14 +2114,25 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
       const z = 1 + 0.035 * f;
       ctx.translate(B / 2, 825); ctx.scale(z, z); ctx.translate(-B / 2, -825);
     }
+    const kz = s.kreis ? kreisZoom(s, f, dauer) : null;
+    if (kz) { ctx.translate(kz.cx, kz.cy); ctx.scale(kz.z, kz.z); ctx.translate(-kz.cx, -kz.cy); }
+    if (s.kreis) { KREIS.ziel = s.kreis; KREIS.basis = ctx.getTransform(); KREIS.box = null; }
     zeichner(ctx, s, f, dauer);
+    if (s.kreis) {
+      KREIS.ziel = null;
+      if (KREIS.box) s._kreisBox = KREIS.box;
+      if (s._kreisBox) kreisZeichnen(ctx, s._kreisBox, lokal - KREIS_AB * dauer);
+    }
   } else {
     zeichner(ctx, s, 1, 1000);
   }
   ctx.restore();
   if (stempelAlter >= 0) {
     // Bei Zahl und Vergleich unter den Inhalt, sonst mittig aufs Handy
-    const [sy, sg] = { zahl: [1150, 0.85], vergleich: [1200, 0.75] }[s.typ] || [760, 1];
+    let [sy, sg] = { zahl: [1150, 0.85], vergleich: [1200, 0.75] }[s.typ] || [760, 1];
+    // eingekreiste Stelle nicht zudecken: Stempel darüber oder darunter
+    const kb = s._kreisBox;
+    if (kb && Math.abs((kb.y0 + kb.y1) / 2 - sy) < 260) { sy = (kb.y0 + kb.y1) / 2 > 760 ? 470 : 1100; sg = Math.min(sg, 0.85); }
     ctx.save(); inhaltSkalieren(ctx);
     stempel(ctx, B / 2, sy, stempelAlter, sg);
     ctx.restore();
@@ -1517,7 +2140,7 @@ export function bildZeichnen(ctx, plan, t, animiert = true) {
   if (EINSTELLUNGEN.wasserzeichen && s.typ !== "schluss") wasserzeichen(ctx, t, abschnitt, animiert);
   if (!["hook", "schluss", "info"].includes(s.typ)) {
     const teil = abschnitt.teile.find((x) => t < x.start + x.dauer) || abschnitt.teile[abschnitt.teile.length - 1];
-    if (teil) untertitel(ctx, teil.text, animiert ? t - teil.start : 1);
+    if (teil) untertitel(ctx, teil.text, animiert ? t - teil.start : 1, animiert ? klemmen((t - teil.start) / teil.dauer) : 1);
   }
 }
 
@@ -1631,6 +2254,46 @@ export function soundEreignisse(plan) {
         liste.push({ t: bei(KAL.von), art: "zaehlen", bis: bei(KAL.bis) }, { t: bei(KAL.bis), art: "kasse" });
         break;
       case "kommentar": liste.push({ t: t0 + 0.05, art: "blase" }, { t: t0 + 0.9, art: "pling" }); break;
+      case "konto": {
+        const { buchungen } = kontoLesen(s);
+        liste.push({ t: t0 + 0.1, art: "pling" });
+        buchungen.forEach((b, i) => liste.push({ t: bei(auftauchen(i, buchungen.length, KONTO.von, KONTO.bis - KONTO.von)) + 0.05, art: b.plus ? "richtig" : "falsch" }));
+        break;
+      }
+      case "bewertungen": {
+        const n = Math.min(4, s.zeilen.filter((z) => !/^warnung:/i.test(z)).length);
+        for (let i = 0; i < n; i++) liste.push({ t: bei(auftauchen(i, n, BEW.von, BEW.bis - BEW.von)), art: "blase" });
+        if (s.zeilen.some((z) => /^warnung:/i.test(z))) liste.push({ t: bei(BEW.warnung), art: "falsch" });
+        break;
+      }
+      case "suche": {
+        const n = Math.min(14, (s.titel || "").length);
+        for (let i = 0; i < n; i++) liste.push({ t: t0 + (i / n) * SUCHE.tippen * d, art: "tick" });
+        liste.push({ t: bei(SUCHE.ergebnisse), art: "blase" });
+        if (s.zeilen.some((z) => /^warnung:/i.test(z))) liste.push({ t: bei(SUCHE.warnung), art: "falsch" });
+        break;
+      }
+      case "kianruf": {
+        const ab = bei(KIANRUF.abheben);
+        for (let r = t0 + 0.1; r < ab - 0.3; r += 2.2) liste.push({ t: r, art: "klingeln", bis: Math.min(r + 1.4, ab - 0.1) });
+        liste.push({ t: ab, art: "abheben" });
+        if (s.zeilen.some((z) => /^warnung:/i.test(z))) liste.push({ t: bei(KIANRUF.warnung), art: "stempel" }, { t: bei(KIANRUF.warnung) + 0.1, art: "falsch" });
+        break;
+      }
+      case "eilmeldung": liste.push({ t: t0 + 0.05, art: "wumms" }, { t: t0 + 0.35, art: "pling" }); break;
+      case "mythos":
+        liste.push({ t: t0 + 0.05, art: "blase" }, { t: bei(MYTHOS.dreh), art: "whoosh" });
+        liste.push({ t: bei(MYTHOS.dreh) + 0.3, art: s.zeilen.some((z) => /^(richtig|stimmt)\s*:/i.test(z)) ? "richtig" : "falsch" });
+        break;
+      case "preisschild": liste.push({ t: bei(PREIS.streichen), art: "senden" }, { t: bei(PREIS.neu), art: "kasse" }); break;
+      case "sparschwein": liste.push({ t: t0 + 0.05, art: "zaehlen", bis: bei(SCHWEIN.bis) }, { t: bei(SCHWEIN.bis), art: "kasse" }); break;
+      case "waage": {
+        const n = s.zeilen.filter((z) => /^[-•]/.test(z)).length;
+        for (let i = 0; i < Math.min(6, n); i++) liste.push({ t: bei(auftauchen(i, n, WAAGE.von, WAAGE.bis - WAAGE.von)), art: "blase" });
+        liste.push({ t: bei(WAAGE.kippen), art: "wumms" }, { t: bei(WAAGE.kippen) + 0.45, art: "richtig" });
+        break;
+      }
+      case "timer": for (let k = 1; k < Math.floor(d); k++) liste.push({ t: t0 + k, art: "tick" }); break;
       case "schluss":
         liste.push({ t: t0 + 0.3, art: "stempel" }, { t: t0 + 0.42, art: "erkennung", variante: EINSTELLUNGEN.jingle });
         if (EINSTELLUNGEN.cta) {
@@ -1641,6 +2304,7 @@ export function soundEreignisse(plan) {
         break;
     }
   });
+  for (const p of plan) if (p.szene.kreis) liste.push({ t: p.start + KREIS_AB * p.dauer, art: "kritzel" });
   const letzte = EINSTELLUNGEN.stempelAn ? letzteBetrugsSzene(plan) : null;
   if (letzte) liste.push({ t: stempelZeit(letzte), art: "stempel" });
   return liste;

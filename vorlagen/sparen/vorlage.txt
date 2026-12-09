@@ -93,6 +93,49 @@ SPRICH: Ein ganz normaler Morgen beim Bäcker.
 = ohne dass du es merkst
 SPRICH: Sechzig Euro im Monat sind nach einem Jahr über siebenhundert Euro.
 
+# Rot einkreisen: in JEDER Szene möglich – „Kreis: Text“ (genau so, wie er in der Szene steht)
+
+# Mythos: Karte dreht sich um. "Falsch: Erklärung" oder "Richtig: Erklärung".
+[mythos: Licht ausschalten lohnt sich nicht]
+Falsch: Jede Stunde unnötiges Licht kostet Geld – auch bei LED.
+SPRICH: Stimmt das? Nein, das ist ein Mythos.
+
+# Preisschild: alter Preis wird durchgestrichen, Rabatt wird automatisch berechnet.
+[preisschild: Kopfhörer Pro]
+Vorher: 89,99 €
+Jetzt: 49,99 €
+= Wirklich ein Schnäppchen?
+SPRICH: Der Preis sieht stark reduziert aus.
+
+# Sparschwein: Münzen fallen rein, Betrag zählt hoch.
+[sparschwein: Nach einem Jahr]
+600 €
+= nur mit 50 € im Monat
+SPRICH: Nach einem Jahr sind das sechshundert Euro.
+
+# Waage: kippt zur Seite mit mehr Punkten (oder "Gewinner: Links/Rechts").
+[waage: Neu oder gebraucht?]
+Links: Neu
+- Garantie
+Rechts: Gebraucht
+- 40 % günstiger
+- Gleiche Leistung
+SPRICH: Was wiegt mehr?
+
+# Countdown: "3 Tage", "12 Stunden", "30 Minuten".
+[timer: Kündigungsfrist endet in]
+3 Tage
+= Danach verlängert sich dein Vertrag
+SPRICH: Verpasst du die Frist, zahlst du ein weiteres Jahr.
+
+# Banking-App: Kontostand fällt bei jeder Abbuchung.
+[konto: Dein Konto]
+Kontostand: 820,00 €
+- Fitnessstudio: 29,90 €
+- Streaming: 13,99 €
+= Brauchst du alles davon?
+SPRICH: Schau mal in deine Umsätze.
+
 # Kommentar-Frage – kommt IMMER direkt vor den Schluss. Jedes Video eine andere Frage.
 [kommentar: Wie viel gibst du im Monat für Kaffee aus?]
 SPRICH: Und jetzt du: Wie viel gibst du im Monat für Kaffee aus? Schreib's in die Kommentare.

@@ -44,6 +44,29 @@ SPRICH: Fünfundsechzig Euro im Jahr, nur weil du ein Regal tiefer greifst.
 - Testsieger statt Werbung glauben
 SPRICH: So wählst du clever: Schau auf den Grundpreis und nicht auf die Werbung.
 
+# Weitere Bausteine, die gut zu Duellen passen:
+[preisschild: Markenprodukt]
+Vorher: 4,95 €
+Jetzt: 0,95 €
+SPRICH: Gleiche Menge, ein Fünftel vom Preis.
+
+[waage: Was spricht wofür?]
+Links: Marke
+- Bekannter Name
+Rechts: Eigenmarke
+- Viel günstiger
+- Oft gleiche Fabrik
+SPRICH: Und was wiegt mehr?
+
+[sparschwein: Ersparnis im Jahr]
+100 €
+= pro Person
+SPRICH: Hundert Euro mehr im Sparschwein.
+
+[mythos: Marke ist immer besser]
+Falsch: In Tests liegen Eigenmarken oft gleichauf.
+SPRICH: Stimmt das? Nein.
+
 # Kommentar-Frage – kommt IMMER direkt vor den Schluss. Jedes Video eine andere Frage.
 [kommentar: Marke oder Eigenmarke – was kaufst du?]
 SPRICH: Und du? Marke oder Eigenmarke? Schreib's in die Kommentare.
