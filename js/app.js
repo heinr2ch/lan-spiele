@@ -1,16 +1,16 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=hinweise2";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=hinweise2";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=hinweise2";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=hinweise2";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=hinweise2";
-import { Studio } from "./studio.js?v=hinweise2";
-import * as P from "./projekte.js?v=hinweise2";
-import * as S from "./sync.js?v=hinweise2";
-import * as T from "./tiktok.js?v=hinweise2";
-import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=hinweise2";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=hinweise2";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=hinweise2";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=hinweise2";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=rand1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=rand1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=rand1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=rand1";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=rand1";
+import { Studio } from "./studio.js?v=rand1";
+import * as P from "./projekte.js?v=rand1";
+import * as S from "./sync.js?v=rand1";
+import * as T from "./tiktok.js?v=rand1";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=rand1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=rand1";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=rand1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=rand1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -77,7 +77,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=hinweise2`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=rand1`);
   return r.text();
 }
 
@@ -633,7 +633,8 @@ Regeln:
 - Schluss immer: SPRICH: ${k.stempel.join(" ").replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase())}. ${k.schlusszeile}
 - Direkt vor [schluss] immer eine Szene [kommentar: …] mit einer kurzen Frage an die Zuschauer, passend zum Thema, die zum Kommentieren einlädt (z. B. „Hast du so was schon erlebt?“, „Wie machst du das?“, „Hast du was dazugelernt?“, „Wem schickst du das als Erstes?“). Jedes Skript eine andere Frage. SPRICH: die Frage + „Schreib's in die Kommentare.“
 ${k.id === "duell" ? `- Jedes Skript hat mindestens einen [duell: Titel]-Baustein: Zeile „Teuer: Name | Preis“, Zeile „Clever: Name | Preis“, optional je Seite 1–2 Zeilen mit „-“ (kurze Info, z. B. „- 20 Wäschen“) und unten „= 65 € gespart“. Preise fair vergleichen (gleiche Menge, gleicher Zeitraum). SPRICH: erst beide Seiten vorstellen, dann das Urteil.
-` : ""}- Abwechslung: In jedem Skript 1–2 der Bausteine quiz, checkliste, diagramm, bon, webseite oder kalender einbauen (wo es zum Thema passt) und nicht in jedem Skript dieselben nehmen. Auch die Reihenfolge der Szenen ruhig variieren.
+` : ""}- Überschriften in [titel] kurz halten: höchstens 3–4 Wörter bzw. ca. 22 Zeichen (lange Titel werden kleiner).
+- Abwechslung: In jedem Skript 1–2 der Bausteine quiz, checkliste, diagramm, bon, webseite oder kalender einbauen (wo es zum Thema passt) und nicht in jedem Skript dieselben nehmen. Auch die Reihenfolge der Szenen ruhig variieren.
 - Gern unterschiedliche Formate: „Richtig oder falsch?“ (Behauptung am Anfang, Auflösung später), „3 Fehler, die dich Geld kosten“, „Teuer gegen clever“, „Rechne mal mit“.
 - Oben im Skript: TITEL (kurz, wird der Projektname), CAPTION und HASHTAGS. Die CAPTION ist der Text für TikTok: 1–3 kurze Zeilen mit passenden Emojis (z. B. ${{ masche: "🚨 ⚠️ 📲 🔒", duell: "🆚 💸 🏆 🧠" }[k.id] || "💰 💡 📉 🛒"}), macht neugierig, verrät nicht alles. Zeilen mit „ | “ trennen. Keine Hashtags in die CAPTION.
 - Hashtags immer mit ${k.hashtag}

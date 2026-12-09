@@ -6,7 +6,7 @@ export const B = 1080, H = 1920;
 const ROT = "#e63946", GRUEN = "#2ec478", WEISS = "#ffffff", GRAU = "#969aaa",
   HELLGRAU = "#d7dae2", DUNKEL = "#181a22";
 
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=hinweise2";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=rand1";
 
 // Aktuelle Einstellungen = Werte des gewählten Kanals + Schalter
 export const EINSTELLUNGEN = {
@@ -69,13 +69,27 @@ function umbrechen(ctx, text, maxBreite) {
 
 const zh = (groesse, faktor = 1.25) => Math.round(groesse * 1.21 * faktor);
 
-function text(ctx, t, x, y, farbe) {
+// Text nie über den Rand: ist er breiter als maxB, wird die Schrift für diesen Text kleiner.
+// Ohne maxB gilt der sichere Bildbereich (RAND links/rechts frei).
+const RAND = 80;
+function text(ctx, t, x, y, farbe, maxB = B - RAND - x) {
   ctx.fillStyle = farbe;
+  const w = breite(ctx, t);
+  if (maxB > 0 && w > maxB) {
+    globalThis.__schrumpf?.push(t);
+    const alt = ctx.font;
+    const g = Number((alt.match(/(\d+(?:\.\d+)?)px/) || [])[1] || 40);
+    ctx.font = alt.replace(/(\d+(?:\.\d+)?)px/, Math.floor(g * maxB / w) + "px");
+    ctx.fillText(t, x, y + (g - Math.floor(g * maxB / w)) * 0.45);   // kleinere Schrift optisch mittig halten
+    ctx.font = alt;
+    return;
+  }
   ctx.fillText(t, x, y);
 }
 
-function textMitte(ctx, t, y, farbe, mitte = B / 2) {
-  text(ctx, t, mitte - breite(ctx, t) / 2, y, farbe);
+function textMitte(ctx, t, y, farbe, mitte = B / 2, maxB = 2 * Math.min(mitte - RAND, B - RAND - mitte)) {
+  const w = Math.min(breite(ctx, t), maxB);
+  text(ctx, t, mitte - w / 2, y, farbe, maxB);
 }
 
 function rr(ctx, x0, y0, x1, y1, r, fuellung, rand, randBreite) {
@@ -549,7 +563,18 @@ function zeichneListe(ctx, s, f, dauer, art) {
   if (warn) warnsymbol(ctx, x0 + 45, y0 + 38, 76, WEISS, farbe);
   else haken(ctx, x0 + 45, y0 + 37, 38, WEISS, farbe);
   ctx.restore();
-  font(ctx, "Black", 58); text(ctx, ueberschrift, x0 + 150, y0 + 40, WEISS);
+  {
+    const platz = x1 - x0 - 150 - 40;
+    font(ctx, "Black", 58);
+    if (breite(ctx, ueberschrift) <= platz) text(ctx, ueberschrift, x0 + 150, y0 + 40, WEISS);
+    else {
+      // zu lang: zweizeilig in etwas kleinerer Schrift, notfalls zusätzlich verkleinert
+      font(ctx, "Black", 44);
+      const z = umbrechen(ctx, ueberschrift, platz);
+      if (z.length <= 2) z.forEach((t, i) => text(ctx, t, x0 + 150, y0 + 75 - z.length * 25 + i * 50, WEISS, platz));
+      else { font(ctx, "Black", 58); text(ctx, ueberschrift, x0 + 150, y0 + 40, WEISS, platz); }
+    }
+  }
   let y = y0 + 200;
   bloecke.slice(0, sichtbar(bloecke.length, f)).forEach((block, i) => {
     const alter = (f - auftauchen(i, bloecke.length)) * dauer;
@@ -1051,7 +1076,7 @@ function zeichneCheckliste(ctx, s, f, dauer) {
     rr(ctx, B / 2 - 120, y0 - 34, B / 2 + 120, y0 + 30, 18, "#8d939f");
     rr(ctx, B / 2 - 60, y0 - 50, B / 2 + 60, y0 - 14, 14, null, "#8d939f", 8);
     font(ctx, "Black", 52);
-    textMitte(ctx, (s.titel || "Checkliste").toUpperCase(), y0 + 70, "#1c1f27");
+    textMitte(ctx, (s.titel || "Checkliste").toUpperCase(), y0 + 70, "#1c1f27", B / 2, x1 - x0 - 80);
     ctx.fillStyle = AKZENT(); ctx.fillRect(B / 2 - 60, y0 + 140, 120, 8);
   });
   let y = y0 + 190;
@@ -1146,7 +1171,7 @@ function zeichneBon(ctx, s, f, dauer) {
   ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + hoehe);
   for (let x = x1; x > x0; x -= 30) { ctx.lineTo(x - 15, y0 + hoehe + 18); ctx.lineTo(x - 30, y0 + hoehe); }
   ctx.closePath(); ctx.fill();
-  font(ctx, "Black", 46); textMitte(ctx, (s.titel || "Kassenbon").toUpperCase(), y0 + 50, "#1c1f27");
+  font(ctx, "Black", 46); textMitte(ctx, (s.titel || "Kassenbon").toUpperCase(), y0 + 50, "#1c1f27", B / 2, x1 - x0 - 60);
   font(ctx, "Medium", 28); textMitte(ctx, "Beleg · Danke für Ihren Einkauf", y0 + 112, "#8a8f9c");
   const strich = (yy) => { ctx.setLineDash([10, 8]); ctx.strokeStyle = "#b9bdc7"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0 + 30, yy); ctx.lineTo(x1 - 30, yy); ctx.stroke(); ctx.setLineDash([]); };
   strich(y0 + 175);
