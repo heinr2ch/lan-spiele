@@ -1,16 +1,17 @@
-import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=bausteine3";
-import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=bausteine3";
-import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=bausteine3";
-import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=bausteine3";
-import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=bausteine3";
-import { Studio } from "./studio.js?v=bausteine3";
-import * as P from "./projekte.js?v=bausteine3";
-import * as S from "./sync.js?v=bausteine3";
-import * as T from "./tiktok.js?v=bausteine3";
-import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=bausteine3";
-import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=bausteine3";
-import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=bausteine3";
-import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=bausteine3";
+import { B, H, skriptLesen, vorlesetext, zeitplan, geschaetzteDauer, bildZeichnen, schriftenLaden, EINSTELLUNGEN, soundEreignisse, kanalSetzen, SZENEN_ARTEN } from "./render.js?v=pstudio1";
+import { KANAELE, STANDARD_KANAL } from "./kanaele.js?v=pstudio1";
+import { dekodieren, stimmeAufbereiten, Rekorder, RATE } from "./audio.js?v=pstudio1";
+import { effekteRendern, erkennungstonRendern } from "./sfx.js?v=pstudio1";
+import { SONGS, songEmpfehlen, songName } from "./musikwahl.js?v=pstudio1";
+import { Studio } from "./studio.js?v=pstudio1";
+import * as P from "./projekte.js?v=pstudio1";
+import * as S from "./sync.js?v=pstudio1";
+import * as T from "./tiktok.js?v=pstudio1";
+import { uploadTexte, nameAusSkript, anzeigeName } from "./texte.js?v=pstudio1";
+import { schnellMoeglich, schnellExport } from "./schnellexport.js?v=pstudio1";
+import { Mischpult, linZuDb, sprechZeiten } from "./mischpult.js?v=pstudio1";
+import { promptStudioStarten, promptStudioKanal } from "./promptstudio.js?v=pstudio1";
+import { stimmenListe, erzeugen, zusammenfuegen, EMPFOHLEN } from "./tts.js?v=pstudio1";
 
 const $ = (id) => document.getElementById(id);
 const leinwand = $("leinwand");
@@ -77,7 +78,7 @@ function speichern(t) { try { localStorage.setItem(speicherName("skript"), t); }
 function laden() { try { return localStorage.getItem(speicherName("skript")); } catch (e) { return null; } }
 
 async function textDatei(name) {
-  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=bausteine3`);
+  const r = await fetch(`vorlagen/${EINSTELLUNGEN.id}/${name}.txt?v=pstudio1`);
   return r.text();
 }
 
@@ -619,36 +620,6 @@ async function exportFertig(blob, endung, meldung, problem) {
 }
 
 // ----------------------------------------------------------- Claude-Prompt
-async function promptKopieren() {
-  const vorlage = VORLAGE_TEXT;
-  const k = EINSTELLUNGEN;
-  const prompt = `Schreib mir 5 Skripte für meinen Kanal „${k.name}“ (${k.thema}, TikTok/YouTube Shorts).
-Themen: [HIER THEMEN EINTRAGEN – oder leer lassen, dann such passende aus]
-
-Regeln:
-- Genau dieses Format (jede Szene beginnt mit [art] oder [art: Titel], SPRICH: = Vorlesetext)
-- Pro Skript 190–210 Wörter Vorlesetext (gesprochen ca. 75 Sekunden). Das ist Pflicht: unter 1 Minute ist unbrauchbar, lieber etwas mehr als zu wenig. Zähl die Wörter nach und verlängere zu kurze Skripte (z. B. ein konkretes Beispiel oder einen weiteren Tipp ergänzen).
-- Aufbau: ${k.aufbau}
-- ${k.regeln}
-- Schluss immer: SPRICH: ${k.stempel.join(" ").replace(/^(.)(.*)$/, (m, a, b) => a + b.toLowerCase())}. ${k.schlusszeile}
-- Direkt vor [schluss] immer eine Szene [kommentar: …] mit einer kurzen Frage an die Zuschauer, passend zum Thema, die zum Kommentieren einlädt (z. B. „Hast du so was schon erlebt?“, „Wie machst du das?“, „Hast du was dazugelernt?“, „Wem schickst du das als Erstes?“). Jedes Skript eine andere Frage. SPRICH: die Frage + „Schreib's in die Kommentare.“
-${k.id === "duell" ? `- Jedes Skript hat mindestens einen [duell: Titel]-Baustein: Zeile „Teuer: Name | Preis“, Zeile „Clever: Name | Preis“, optional je Seite 1–2 Zeilen mit „-“ (kurze Info, z. B. „- 20 Wäschen“) und unten „= 65 € gespart“. Preise fair vergleichen (gleiche Menge, gleicher Zeitraum). SPRICH: erst beide Seiten vorstellen, dann das Urteil.
-` : ""}- Überschriften in [titel] kurz halten: höchstens 3–4 Wörter bzw. ca. 22 Zeichen (lange Titel werden kleiner).
-- Abwechslung: In jedem Skript 2–3 Bausteine aus der Vorlage einbauen (wo es zum Thema passt) und nicht in jedem Skript dieselben nehmen: ${k.id === "masche" ? "konto, bewertungen, suche, kianruf, eilmeldung, timer, webseite, quiz, checkliste, kalender" : k.id === "duell" ? "preisschild, waage, sparschwein, mythos, quiz, kalender, diagramm, bon, checkliste" : "mythos, preisschild, sparschwein, waage, timer, konto, quiz, checkliste, diagramm, bon, kalender"}. Auch die Reihenfolge der Szenen ruhig variieren.
-- „Kreis: Text“ in eine Szene schreiben, um eine verdächtige oder wichtige Stelle rot einzukreisen (der Text muss genau so in der Szene stehen, z. B. die falsche Adresse in SMS, Mail, Webseite oder Suche). Höchstens 1–2 Mal pro Skript.
-- Gern unterschiedliche Formate: „Richtig oder falsch?“ (gut mit [mythos]), „3 Fehler, die dich Geld kosten“, „Teuer gegen clever“, „Rechne mal mit“.
-- Oben im Skript: TITEL (kurz, wird der Projektname), CAPTION und HASHTAGS. Die CAPTION ist der Text für TikTok: 1–3 kurze Zeilen mit passenden Emojis (z. B. ${{ masche: "🚨 ⚠️ 📲 🔒", duell: "🆚 💸 🏆 🧠" }[k.id] || "💰 💡 📉 🛒"}), macht neugierig, verrät nicht alles. Zeilen mit „ | “ trennen. Keine Hashtags in die CAPTION.
-- Hashtags immer mit ${k.hashtag}
-- Jedes Skript in einen eigenen Codeblock
-
-Format-Vorlage:
-${vorlage}`;
-  const ok = await kopieren(prompt);
-  const b = $("btnPrompt");
-  b.textContent = ok ? "Kopiert ✓" : "Kopieren ging nicht";
-  setTimeout(() => (b.textContent = "Prompt für Claude kopieren"), 2000);
-}
-
 // ----------------------------------------------------------------- Projekte
 let speicherTimer = null, laedt = false;
 const letzterSchluessel = () => `videomaker-letztes-${EINSTELLUNGEN.id}`;
@@ -1206,6 +1177,7 @@ async function kanalWechseln(id, ersterStart = false) {
   if (u.searchParams.get("kanal") !== id) { u.searchParams.set("kanal", id); history.replaceState(null, "", u); }
   kanalOberflaeche();
   textDatei("vorlage").then((t) => (VORLAGE_TEXT = t));
+  promptStudioKanal();
   await projektFuerKanalOeffnen();
 }
 
@@ -1232,7 +1204,10 @@ async function start() {
     e.target.value = "";
     skriptAktualisieren();
   });
-  $("btnPrompt").addEventListener("click", promptKopieren);
+  promptStudioStarten({
+    vorlage: () => VORLAGE_TEXT,
+    nachImport: () => { if (!$("projekteFenster").hidden) projekteAnzeigen(); },
+  });
   $("btnLeeren").addEventListener("click", () => {
     const feld = $("skript");
     if (feld.value.trim() && !confirm("Skript wirklich leeren?")) return;

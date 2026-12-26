@@ -8,7 +8,7 @@
 //              videos/<id>.json     Video-Infos (Datei nur als Verweis)
 //              daten/<sha>          Aufnahmen, Musik, Videos (Inhalt = Git-Blob)
 
-import * as P from "./projekte.js?v=bausteine3";
+import * as P from "./projekte.js?v=pstudio1";
 
 const API = "https://api.github.com";
 const SEITEN_REPO = "heinr2ch/lan-spiele";
@@ -203,6 +203,17 @@ export async function privatHochladen(pfad, blob, nachricht = "Datei hinzugefüg
   await gh(api, { method: "PUT", body: JSON.stringify({ message: nachricht, content: inhalt, sha }) });
   return true;
 }
+
+// Kleine JSON-Einstellungen (z. B. Prompt Studio) – ohne Cache, immer frisch
+export async function jsonHolen(pfad) {
+  if (!konto) return null;
+  try {
+    const r = await gh(`/repos/${konto.repo}/contents/${pfad}`, { headers: { Accept: "application/vnd.github.raw" } });
+    return JSON.parse(await r.text());
+  } catch (e) { if (e.status === 404) return null; throw e; }
+}
+export const jsonSpeichern = (pfad, obj, nachricht = "Einstellungen gespeichert") =>
+  privatHochladen(pfad, new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" }), nachricht);
 
 // ------------------------------------------------------------------ Synchronisieren
 let laeuft = null;

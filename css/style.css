@@ -343,3 +343,28 @@ body.vorschau-offen .rechts { z-index: 1001; }
 button.tiktok { background: #fe2c55; color: #fff; border-color: #fe2c55; margin-top: 8px; width: 100%; }
 button.tiktok:disabled { opacity: .6; }
 #tiktokInfo:empty { display: none; }
+
+/* ---------- Prompt Studio */
+.pstudio { margin: 10px 0 12px; background: #15161d; border: 1px solid #2a2c36; border-radius: 12px; padding: 10px 14px; }
+.pstudio > summary { cursor: pointer; font-weight: 700; color: var(--text); }
+.pstudio[open] > summary { margin-bottom: 10px; }
+#psInhalt label { display: block; margin: 10px 0 4px; font-size: 13.5px; color: var(--grau); }
+#psInhalt textarea, #psInhalt input[type=number], #psInhalt select { width: 100%; box-sizing: border-box; }
+#psInhalt textarea { min-height: 0; font-family: inherit; }
+.ps-zeile { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.ps-zeile label { margin: 0 !important; width: 100%; }
+.ps-zeile select { flex: 1 1 160px; width: auto !important; }
+.ps-raster { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+#psInhalt label.ps-check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); margin: 8px 0; }
+#psInhalt label.ps-check input { margin-top: 3px; }
+.ps-bausteine { display: grid; gap: 8px; }
+.ps-gruppe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.ps-gruppe b { width: 100%; color: var(--grau); font-weight: 600; }
+#psInhalt label.ps-chip { display: inline-flex; gap: 5px; align-items: center; margin: 0; padding: 4px 10px; border: 1px solid #343744; border-radius: 999px; color: var(--text); cursor: pointer; font-size: 13px; }
+#psInhalt label.ps-chip:has(input:checked) { border-color: var(--rot); background: color-mix(in srgb, var(--rot) 18%, transparent); }
+.ps-chip input { margin: 0; }
+.ps-info { color: var(--grau); font-size: 13px; }
+.ps-vorschau { margin-top: 10px; }
+.ps-vorschau summary { cursor: pointer; color: var(--grau); font-size: 13.5px; }
+.ps-vorschau textarea { margin-top: 6px; font-size: 12.5px; }
+#psInhalt input[type=number] { background: #0f1016; color: var(--text); border: 1px solid var(--rand); border-radius: 10px; padding: 12px; font: inherit; height: 44px; }
